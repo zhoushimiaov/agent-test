@@ -35,6 +35,8 @@ async function call(obj, path, data) {
 }
 const reservation = (identity, id, budget = 100, limit = 3) =>
   ({ identity, requestId: id, limit, dailyBudget: budget });
+const byokReservation = (identity, id, limit = 2) =>
+  ({ identity, requestId: id, limit });
 
 test("atomic concurrent reservations enforce per-visitor cap", async () => {
   const { obj, storage } = setup();
@@ -95,4 +97,33 @@ test("daily object alarm clears aged quota state", async () => {
   await call(obj, "reserve", reservation(A, "a1"));
   await obj.alarm();
   assert.equal(storage.values.size, 0);
+});
+
+test("BYOK rate limit is independent of the free and global counters", async () => {
+  const { obj, storage } = setup();
+  assert.equal((await call(obj, "reserve", reservation(A, "free-1"))).body.ok, true);
+  const attempts = await Promise.all(
+    Array.from({ length: 3 }, (_, i) => call(obj, "byok-reserve", byokReservation(A, "byok-" + i)))
+  );
+  assert.equal(attempts.filter((x) => x.body.ok).length, 2);
+  assert.equal(attempts.filter((x) => x.body.reason === "byok").length, 1);
+  assert.equal(storage.values.get("byok:" + A), 2);
+  assert.equal(storage.values.get("u:" + A), 1);
+  assert.equal(storage.values.get("total"), 1);
+});
+
+test("BYOK finalize clears its request marker but keeps the daily count", async () => {
+  const { obj, storage } = setup();
+  const b = byokReservation(A, "byok-1");
+  assert.equal((await call(obj, "byok-reserve", b)).body.ok, true);
+  await call(obj, "byok-finalize", b);
+  assert.equal(storage.values.get("byok:" + A), 1);
+  assert.equal(storage.values.has("byok-r:" + b.requestId), false);
+  assert.equal(storage.values.has("total"), false);
+});
+
+test("invalid BYOK limit is rejected", async () => {
+  const { obj } = setup();
+  const result = await call(obj, "byok-reserve", byokReservation(A, "byok-1", 0));
+  assert.equal(result.status, 400);
 });

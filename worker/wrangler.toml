@@ -14,6 +14,8 @@ compatibility_flags = ["nodejs_compat"]
 FREE_LIMIT = "3"
 # Shared-key hard spending cap, across all visitors, per UTC day.
 GLOBAL_DAILY_LIMIT = "100"
+# Independent per-visitor daily limit for BYOK (user-supplied Jev key) requests.
+BYOK_LIMIT = "20"
 # Browser origins allowed to call this Worker (comma-separated, no trailing slash):
 ALLOWED_ORIGINS = "https://agentest.shimiao.work,http://localhost:8080,http://127.0.0.1:8080"
 # "1" = render the HTML to a screenshot and caption it (方案 b). Needs the

@@ -14,6 +14,7 @@
 //   DO     QUOTA_LIMITER       per-visitor and global free-use counter
 //   var    FREE_LIMIT          free scores per visitor per day (default 3)
 //   var    GLOBAL_DAILY_LIMIT  sitewide free calls per UTC day (default 100)
+//   var    BYOK_LIMIT          own-key requests per visitor per day (default 20)
 //   var    ALLOWED_ORIGINS     comma-separated allowed browser origins
 //   var    USE_SCREENSHOT      "1" to render+caption (needs BROWSER + vision)
 //   browser BROWSER            Cloudflare Browser Rendering (Workers Paid)
@@ -53,15 +54,27 @@ export default {
     const code = typeof body.code === "string" ? body.code.trim() : "";
     const slug = typeof body.slug === "string" ? body.slug.trim().slice(0, 80) : "";
     const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 4000) : "";
-    const ownKey = typeof body.jevKey === "string" ? body.jevKey.trim() : "";
+    let ownKey = "";
+    if (body.jevKey != null && body.jevKey !== "") {
+      if (typeof body.jevKey !== "string") {
+        return json({ error: "Jev Key 格式无效，请填写 8 到 200 个字符的有效 Key。" }, 400, cors);
+      }
+      ownKey = body.jevKey.trim();
+      if (ownKey.length < 8 || ownKey.length > 200 || /[\u0000-\u001f\u007f]/.test(ownKey)) {
+        return json({ error: "Jev Key 格式无效，请填写 8 到 200 个字符的有效 Key。" }, 400, cors);
+      }
+    }
     if (!code) return json({ error: "缺少要评分的 HTML(code)。" }, 400, cors);
     if (code.length > 400000) return json({ error: "HTML 太大,无法评分。" }, 413, cors);
 
-    // Quota: only our key is metered; a user's own key bypasses it.
+    // Quota: only our key is metered against the free/shared budget. BYOK has
+    // its own independent daily rate limit so it cannot be an unlimited proxy.
     const limit = Number(env.FREE_LIMIT || 3);
     const dailyBudget = Number(env.GLOBAL_DAILY_LIMIT || 100);
+    const byokLimit = Number(env.BYOK_LIMIT || 20);
     let remaining = null;
     let reservation = null;
+    let byokReservation = null;
     const useOurKey = !ownKey;
     if (useOurKey) {
       if (!env.TYPESAFE_API_KEY) return json({ error: "本站未配置 Jev 额度,请填入你自己的 Jev Key。" }, 503, cors);
@@ -81,6 +94,18 @@ export default {
           : `免费额度已用完（同一网络每日 ${limit} 次）。`, remaining: 0 }, 429, cors);
       }
       remaining = reservation.remaining;
+    } else {
+      if (!Number.isSafeInteger(byokLimit) || byokLimit < 1) {
+        return json({ error: "BYOK 限流配置无效。" }, 503, cors);
+      }
+      try {
+        byokReservation = await reserveByokQuota(env, request, byokLimit);
+      } catch (_) {
+        return json({ error: "访问频率限制系统暂时不可用，请稍后再试。" }, 503, cors);
+      }
+      if (!byokReservation.ok) {
+        return json({ error: "即使使用自己的 Jev Key，访问也过于频繁，请稍后再试。" }, 429, cors);
+      }
     }
     const key = ownKey || env.TYPESAFE_API_KEY;
 
@@ -101,10 +126,13 @@ export default {
     try {
       const scored = await scoreWithJev({ key, slug, prompt, code, depiction, rendering });
       if (reservation) await finalizeQuota(env, reservation).catch(() => {});
+      if (byokReservation) await finalizeByokQuota(env, byokReservation).catch(() => {});
       return json({ ...scored, usedOurKey: useOurKey, remaining, hadScreenshot,
         sourceTruncated: code.length > 60000 }, 200, cors);
     } catch (e) {
       if (reservation) await refundQuota(env, reservation).catch(() => {});
+      // BYOK limits attempts, not successful scores, so failures are not refunded.
+      if (byokReservation) await finalizeByokQuota(env, byokReservation).catch(() => {});
       return json({ error: "Jev 评分失败:" + String(e.message || e) }, 502, cors);
     }
   },
@@ -190,6 +218,15 @@ async function refundQuota(env, reservation) {
 }
 async function finalizeQuota(env, reservation) {
   await quotaAction(env, reservation, "finalize");
+}
+async function reserveByokQuota(env, request, limit) {
+  const day = new Date().toISOString().slice(0, 10);
+  const identity = await getVisitorHash(request);
+  const reservation = { day, identity, requestId: crypto.randomUUID(), limit };
+  return { ...reservation, ...await quotaAction(env, reservation, "byok-reserve") };
+}
+async function finalizeByokQuota(env, reservation) {
+  await quotaAction(env, reservation, "byok-finalize");
 }
 
 // One Durable Object instance per UTC day. Transactions serialize reservations,
