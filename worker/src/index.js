@@ -31,6 +31,7 @@ const SCREENSHOT_HOSTS = new Set([
   "cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com",
   "fonts.googleapis.com", "fonts.gstatic.com",
 ]);
+const SCREENSHOT_PAGE_URL = "https://screenshot.internal/page";
 
 export default {
   async fetch(request, env) {
@@ -202,7 +203,31 @@ async function screenshot(env, code) {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
     await page.setRequestInterception(true);
+    // CSP blocks WebSocket/fetch/beacon connections that do not reliably pass
+    // Puppeteer's resource-request interception. Deliver it as a response
+    // header on the top-level document, never by rewriting the untrusted HTML.
+    const policy = "default-src 'none'; " +
+      "script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; " +
+      "style-src 'unsafe-inline' https://fonts.googleapis.com; " +
+      "img-src data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; " +
+      "font-src data: https://fonts.gstatic.com; " +
+      "connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'";
+    let servedDocument = false;
     page.on("request", (req) => {
+      // The first top-level navigation is answered locally with the user's
+      // HTML and the CSP header; the placeholder URL is never fetched.
+      if (!servedDocument && req.resourceType() === "document" &&
+          req.url() === SCREENSHOT_PAGE_URL) {
+        servedDocument = true;
+        const pending = req.respond({
+          status: 200,
+          contentType: "text/html",
+          headers: { "Content-Security-Policy": policy },
+          body: code,
+        });
+        pending.catch(() => {});
+        return;
+      }
       let safe = false;
       try {
         const url = new URL(req.url());
@@ -212,21 +237,12 @@ async function screenshot(env, code) {
       const pending = safe ? req.continue() : req.abort("blockedbyclient");
       pending.catch(() => {});
     });
-    // CSP blocks WebSocket/fetch/beacon connections that do not reliably pass
-    // Puppeteer's resource-request interception. Insert it before user scripts.
-    const policy = "default-src 'none'; " +
-      "script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; " +
-      "style-src 'unsafe-inline' https://fonts.googleapis.com; " +
-      "img-src data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; " +
-      "font-src data: https://fonts.gstatic.com; " +
-      "connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'";
-    const meta = '<meta http-equiv="Content-Security-Policy" content="' + policy + '">';
-    const guarded = /<head[\s>]/i.test(code)
-      ? code.replace(/<head[^>]*>/i, (match) => match + meta)
-      : /<html[\s>]/i.test(code)
-        ? code.replace(/<html[^>]*>/i, (match) => match + "<head>" + meta + "</head>")
-        : meta + code;
-    await page.setContent(guarded, { waitUntil: "domcontentloaded", timeout: 12000 });
+    try {
+      await page.goto(SCREENSHOT_PAGE_URL, { waitUntil: "domcontentloaded", timeout: 12000 });
+    } catch (_) {
+      // The document is fulfilled by the interceptor above rather than a
+      // network origin, so navigation bookkeeping can legitimately fail.
+    }
     await new Promise((r) => setTimeout(r, 1000)); // let animations settle
     const png = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1280, height: 800 } });
     return "data:image/png;base64," + base64(png);
