@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildScoresDocument,
+  rankResults,
   retryDelayMs,
   scoreAllItems,
 } from "../../score-client.mjs";
@@ -18,6 +19,12 @@ test("one failed item does not discard earlier successful scores", async () => {
   });
   assert.deepEqual(results.map((r) => r.slug), ["a", "c"]);
   assert.deepEqual(failures, [{ slug: "bad", error: "upstream exploded" }]);
+});
+
+test("ranking uses standard competition ranks for ties", () => {
+  const totals = [97, 97, 85, 83, 77, 77, 77, 67];
+  const ranked = rankResults(totals.map((total, i) => ({ slug: "v" + i, total })));
+  assert.deepEqual(ranked.map((r) => r.rank), [1, 1, 3, 4, 5, 5, 5, 8]);
 });
 
 test("score documents preserve the existing JSON shape", () => {

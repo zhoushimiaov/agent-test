@@ -460,6 +460,8 @@ function renderCategory(cat) {
   const scores = hasVers ? loadScores(cat.slug) : null;
   let ordered = cat.versions;
   if (scores) {
+    // Order cards by total; rank badges are read from scores.json (the single
+    // source of tie-aware competition ranks) and are not recomputed here.
     ordered = [...cat.versions].sort(
       (a, b) => (scores.by[b.slug]?.total ?? -1) - (scores.by[a.slug]?.total ?? -1)
     );
