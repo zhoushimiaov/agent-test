@@ -3,9 +3,11 @@ name: Agent Test Code Checks
 on:
   push:
     branches:
-      - "fix/security-round1-20261020"
       - main
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   review-checks:
