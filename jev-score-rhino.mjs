@@ -3,13 +3,7 @@
 // neutral description of its RENDERED output (produced by vision review) —
 // Jev assigns the graded quality judgment on each dimension. Run:
 //   TYPESAFE_API_KEY=... node jev-score-rhino.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK =
@@ -97,57 +91,11 @@ const ITEMS = [
     desc: "A 3D WebGL space scene on a near-black background with a starfield and a dark-navy exponential fog. A large, prominent grey low-poly rhinoceros with a clearly visible horn, bulky armoured body and short legs stands big in frame at the left, its features easy to read. To the right is a blue-and-green Earth with a soft light atmospheric rim, with a faint orbit line around it. ACES filmic tone mapping gives the scene a cinematic look." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-async function scoreOne(item) {
-  const body = {
-    model: "jev-latest",
-    state: { task: TASK, rendering: item.render, depiction: item.desc },
-    questions,
-  };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const maxLevel = d.criteria.length - 1;
-    const frac = a.score / maxLevel;               // 0..1
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(20)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "rhino-orbit",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { rhino: "犀牛造型", orbit: "轨道运动", earth: "地球质感", scene: "场景氛围" },
-  results,
-};
-writeFileSync(join(ROOT, "rhino-orbit", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote rhino-orbit/scores.json — ${results.length} versions, top: ${results[0].slug} (${results[0].total}).`);
+});

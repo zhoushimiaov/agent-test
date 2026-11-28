@@ -3,13 +3,7 @@
 // description of its RENDERED output — Jev assigns the graded quality judgment.
 // Run with the proxy on:
 //   NODE_USE_ENV_PROXY=1 TYPESAFE_API_KEY=... node jev-score-whale.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK =
@@ -103,52 +97,11 @@ const ITEMS = [
     desc: "A 3D WebGL night scene of a Gotham-like city, the page's default state (a key toggles a day look). The upper two thirds of the frame are a nearly uniform, very dark navy sky with faint stars and haze; along the bottom third stand city towers in dark silhouette with warm amber-brown lit windows and small rooftop beacons, and a cold blue glow (moon and searchlight) tints patches of the sky. A large whale with a distinct body, tail flukes and pectoral fin swims above the skyline on a follow camera, but it is moonlit in cold blue-grey so it reads as a subtle dark shape against the dark sky rather than a bright subject; the cloud layer around it is faint in the night state. Good city atmosphere, but low whale legibility and weak cloud interplay in the default frame." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function scoreOne(item) {
-  const body = { model: "jev-latest", state: { task: TASK, rendering: item.render, depiction: item.desc }, questions };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const frac = a.score / (d.criteria.length - 1);
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(24)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "whale-over-city",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { scale: "尺度反差", occlusion: "穿云遮挡", whale: "鲸鱼造型", scene: "城市氛围" },
-  results,
-};
-writeFileSync(join(ROOT, "whale-over-city", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote whale-over-city/scores.json — ${results.length} versions, top: ${results[0].slug} (${results[0].total}).`);
+});

@@ -3,13 +3,7 @@
 // neutral description of its RENDERED output (produced by vision subagents) —
 // Jev assigns the graded quality judgment on each dimension. Run:
 //   TYPESAFE_API_KEY=... node jev-score.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK = "Create 'a pelican riding a bicycle' as a self-contained web page.";
@@ -127,58 +121,12 @@ const ITEMS = [
     desc: "A 3D Three.js scene rendered in daylight under a soft blue-grey sky with fog fading the distant terrain. A white pelican with a long orange beak and a red scarf rides a bicycle along a road, wings out and legs on the pedals, on two complete wheels with a frame and handlebars. Around it are rolling hills and low-poly trees, roadside lamp posts, and small birds drifting across the sky. An orbit camera frames the whole rig; the interface provides playback and speed controls, wing-flap settings, weather (clear/rain/snow), camera presets (orbit/side/chase/low/onboard), shadow/outline/fog toggles, an FPS and telemetry readout, and a 24-hour time-of-day slider set to 12:00 midday." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-async function scoreOne(item) {
-  const body = {
-    model: "jev-latest",
-    state: { task: TASK, rendering: item.render, depiction: item.desc },
-    questions,
-  };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const maxLevel = d.criteria.length - 1;
-    const frac = a.score / maxLevel;               // 0..1
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(24)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "pelican-bicycle",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { pelican: "鹈鹕还原", bicycle: "单车结构", riding: "骑行姿态", scene: "场景构图" },
-  results,
-};
-writeFileSync(join(ROOT, "pelican-bicycle", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote pelican-bicycle/scores.json — ${results.length} versions, top: ${results[0].slug} (${results[0].total}).`);
+});
 
