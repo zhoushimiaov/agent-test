@@ -20,6 +20,7 @@
 //   browser BROWSER            Cloudflare Browser Rendering (Workers Paid)
 //   secret VISION_API_KEY / var VISION_BASE_URL / var VISION_MODEL  caption model
 import puppeteer from "@cloudflare/puppeteer";
+import { normalizeIp } from "./ip.js";
 import { getRubric } from "./rubrics.js";
 import { normalizeJevResponse, stripHtmlComments } from "./score.js";
 
@@ -188,9 +189,9 @@ async function readJsonBounded(request) {
 
 // ---- atomic quota with Durable Objects ----
 async function getVisitorHash(request) {
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (!ip) throw new Error("missing Cloudflare visitor IP");
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const rawIp = request.headers.get("CF-Connecting-IP");
+  if (!rawIp) throw new Error("missing Cloudflare visitor IP");
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalizeIp(rawIp)));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function quotaStub(env, day) {
