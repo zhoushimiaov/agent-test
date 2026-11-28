@@ -19,6 +19,7 @@ import { validateScoreResponse } from "./score.mjs";
     jevOwn: $("pg-jev-own"), jevOurs: $("pg-jev-ours"),
   };
   const prompts = JSON.parse($("zoo-prompts").textContent || "[]");
+  const JEV = (document.querySelector('meta[name="zoo-jev-endpoint"]')?.content || "").replace(/\/+$/, "");
 
   // ---- config persistence (browser only) ----
   // API keys are NEVER persisted. Strip keys saved by older versions at startup.
@@ -250,7 +251,6 @@ import { validateScoreResponse } from "./score.mjs";
   }
 
   // ---- Jev scoring (via the Worker; see worker/) ----
-  const JEV = (window.ZOO_JEV_ENDPOINT || "").replace(/\/+$/, "");
   function setJevStatus(msg, kind) {
     if (!el.jevStatus) return;
     el.jevStatus.textContent = msg || "";
@@ -351,8 +351,9 @@ import { validateScoreResponse } from "./score.mjs";
   el.remember.addEventListener("change", saveCfg);
   if (el.score) {
     el.score.addEventListener("click", scoreWithJev);
-    const toggleKey = () => { el.jevKeyWrap.style.display = el.jevOwn.checked ? "" : "none"; };
+    const toggleKey = () => { el.jevKeyWrap.hidden = !el.jevOwn.checked; };
     el.jevOwn.addEventListener("change", toggleKey);
     el.jevOurs.addEventListener("change", toggleKey);
+    toggleKey();
   }
 })();

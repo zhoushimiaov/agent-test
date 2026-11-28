@@ -543,7 +543,11 @@ function renderPlayground() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- GitHub Pages cannot set response headers. connect-src stays permissive
+     because this page calls the arbitrary Base URL entered by the user. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src *; frame-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; frame-ancestors 'self'">
 <title>测试你的大模型 · Agent Test</title>
+<meta name="zoo-jev-endpoint" content="${JEV_ENDPOINT}">
 ${FONTS}
 <link rel="stylesheet" href="../assets/site.css">
 </head>
@@ -605,7 +609,7 @@ ${JEV_ENDPOINT ? `
         <label class="chk"><input type="radio" name="pg-jevmode" id="pg-jev-ours" value="ours" checked> 用本站额度(每人 3 次)</label>
         <label class="chk"><input type="radio" name="pg-jevmode" id="pg-jev-own" value="own"> 用我自己的 Jev Key</label>
       </div>
-      <label class="f" id="pg-jevkey-wrap" style="display:none"><span>你的 Jev Key</span>
+      <label class="f" id="pg-jevkey-wrap" hidden><span>你的 Jev Key</span>
         <input id="pg-jevkey" type="password" placeholder="apikey_..." autocomplete="off" spellcheck="false">
       </label>
       <div class="pg-actions">
@@ -624,7 +628,6 @@ ${JEV_ENDPOINT ? `
   </footer>
 
   <script id="zoo-prompts" type="application/json">${promptsJson}</script>
-  <script>window.ZOO_JEV_ENDPOINT=${JSON.stringify(JEV_ENDPOINT)};</script>
   <script type="module" src="playground.js"></script>
 </body>
 </html>
