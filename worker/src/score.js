@@ -1,5 +1,10 @@
 // Shared validator for TypeSafe Jev score responses. Neither its score nor
 // its model metadata is trusted until every dimension passes validation.
+export function stripHtmlComments(html) {
+  // Non-backtracking: HTML comments can never nest, so the lazy span is safe.
+  return String(html).replace(/<!--[\s\S]*?-->/g, "");
+}
+
 export function normalizeJevResponse(raw, rubric) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
       !raw.answers || typeof raw.answers !== "object") {
