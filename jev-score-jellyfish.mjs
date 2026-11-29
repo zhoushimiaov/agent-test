@@ -3,13 +3,7 @@
 // description of its RENDERED output (produced by vision review) — Jev assigns
 // the graded quality judgment on each dimension. Run with the proxy on:
 //   NODE_USE_ENV_PROXY=1 TYPESAFE_API_KEY=... node jev-score-jellyfish.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK =
@@ -97,57 +91,11 @@ const ITEMS = [
     desc: "A 3D WebGL underwater scene on a deep blue/indigo background with soft light shafts descending from above. A luminous, translucent jellyfish hangs in the upper centre: a rounded, glowing bell with visible inner structure, trailing long thin tentacles that curve downward and sway. Cool cyan/blue rim light on the bell and drifting particles in the dark water." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-async function scoreOne(item) {
-  const body = {
-    model: "jev-latest",
-    state: { task: TASK, rendering: item.render, depiction: item.desc },
-    questions,
-  };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const maxLevel = d.criteria.length - 1;
-    const frac = a.score / maxLevel;               // 0..1
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(32)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "jellyfish-float",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { translucency: "伞体通透感", tentacles: "柔体律动", light: "水下光线", beauty: "整体美感" },
-  results,
-};
-writeFileSync(join(ROOT, "jellyfish-float", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote jellyfish-float/scores.json — ${results.length} versions, top: ${results[0].slug} (${results[0].total}).`);
+});

@@ -4,13 +4,7 @@
 // since this task is timing-critical) — Jev assigns the graded quality judgment.
 // Run with the proxy on:
 //   NODE_USE_ENV_PROXY=1 TYPESAFE_API_KEY=... node jev-score-penguin.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK =
@@ -105,52 +99,11 @@ const ITEMS = [
     desc: "A 3D WebGL night scene lit by a cool blue moon directional light plus a warm amber spotlight, with real-time shadows. The frame is dominated by a smooth snow slope that shades from dark navy sky at the top into blue-grey snow below — a clean but sparse composition in which the penguin and ramp read as small, low-contrast elements. The page runs a jump state machine (hold → in-run → airborne → landing on a 33-degree slope → finish hop) with a follow camera." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function scoreOne(item) {
-  const body = { model: "jev-latest", state: { task: TASK, rendering: item.render, depiction: item.desc }, questions };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const frac = a.score / (d.criteria.length - 1);
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(24)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "penguin-ski-jump",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { flight: "起跳腾空", camera: "相机跟随", scene: "场景阴影", penguin: "企鹅姿态" },
-  results,
-};
-writeFileSync(join(ROOT, "penguin-ski-jump", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote penguin-ski-jump/scores.json — ${results.length} versions, top: ${results[0].slug} (${results[0].total}).`);
+});

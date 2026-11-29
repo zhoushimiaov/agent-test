@@ -3,13 +3,7 @@
 // description of its RENDERED output — Jev assigns the graded quality judgment.
 // Run with the proxy on:
 //   NODE_USE_ENV_PROXY=1 TYPESAFE_API_KEY=... node jev-score-roadster.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK =
@@ -91,57 +85,11 @@ const ITEMS = [
     desc: "A 2D canvas page whose background is pure black, and whose captured frame stays near-black: at best a faint glow (peak luminance ~13%) hints at a liftoff in progress, but no car, rocket, flame or star field can be made out. The page's code references Earth and Starman, yet the rendered output in the captured still is effectively an empty black screen." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-async function scoreOne(item) {
-  const body = {
-    model: "jev-latest",
-    state: { task: TASK, rendering: item.render, depiction: item.desc },
-    questions,
-  };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const maxLevel = d.criteria.length - 1;
-    const frac = a.score / maxLevel;
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(24)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "roadster",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { vehicle: "整车还原", starman: "Starman 姿态", space: "太空场景", flight: "飞行动力学" },
-  results,
-};
-writeFileSync(join(ROOT, "roadster", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote roadster/scores.json — ${results.length} versions, top: ${results[0]?.slug} (${results[0]?.total}).`);
+});

@@ -8,19 +8,28 @@
 
 ## 栏目
 
-| 栏目 | 目录 | 考点 | 状态 |
-| --- | --- | --- | --- |
-| 鹈鹕骑车 | `pelican-bicycle/` | 空间想象 + 前端功力 | 25 个版本 · Jev 已评分 |
-| 水母漂浮 | `jellyfish-float/` | 半透明材质、柔体律动、水下光线 | 11 个版本 |
-| 企鹅滑雪跳台 | `penguin-ski-jump/` | 斜坡腾空落地的 3D 相机与阴影 | 版本征集中 |
-| 鲸鱼在城市上空游泳 | `whale-over-city/` | 超现实尺度 + 云层前后遮挡 | 版本征集中 |
-| 大象走钢丝 | `elephant-tightrope/` | 身躯 + 平衡杆 + 钢丝下垂张力 | 8 个版本 |
-| 章鱼打架子鼓 | `octopus-drummer/` | 八腕到各鼓件的分配与协调 | 版本征集中 |
-| 犀牛绕地球 | `rhino-orbit/` | 轨道运动与天体尺度关系 | 10 个版本 · Jev 已评分 |
-| 狮子跳火圈 | `lion-fire-hoop/` | 抛物线 + 火圈粒子 + 落地时机 | 版本征集中 |
+<!--category-stats:start-->
+
+| 栏目 | 目录 | 考点 | 版本数 | 状态 | 最高分 |
+| --- | --- | --- | ---: | --- | ---: |
+| [鹈鹕骑车](pelican-bicycle/) | `pelican-bicycle/` | 经典的大模型创意基准 —— 让模型实现「一只骑自行车的鹈鹕」,考验空间想象与前端功力。 | 30 | Jev 已评分 | 97 |
+| [水母漂浮](jellyfish-float/) | `jellyfish-float/` | 半透明材质的层叠、触手的柔体摆动,以及水下光线的衰减与散射。 | 11 | Jev 已评分 | 88 |
+| [企鹅滑雪跳台](penguin-ski-jump/) | `penguin-ski-jump/` | 斜坡与腾空的抛物线、落地缓冲,以及 3D 相机跟随与投影阴影的实时变化。 | 13 | Jev 已评分 | 85 |
+| [鲸鱼在城市上空游泳](whale-over-city/) | `whale-over-city/` | 超现实的尺度对比,以及鲸身与云层之间正确的前后遮挡(z 轴层叠)关系。 | 13 | Jev 已评分 | 81 |
+| [大象走钢丝](elephant-tightrope/) | `elephant-tightrope/` | 重量感与平衡杆的配重、钢丝受力下垂的张力曲线,反差越大越见功力。 | 9 | Jev 已评分 | 86 |
+| [章鱼打架子鼓](octopus-drummer/) | `octopus-drummer/` | 八条腕到各鼓件的合理分配与节奏协调 —— 最能拉开模型差距的难点。 | 10 | Jev 已评分 | 91 |
+| [犀牛绕地球](rhino-orbit/) | `rhino-orbit/` | 环绕轨道的运动曲线、犀牛与地球的尺度关系,以及公转节奏的表达。 | 11 | Jev 已评分 | 86 |
+| [狮子跳火圈](lion-fire-hoop/) | `lion-fire-hoop/` | 起跳到落地的抛物线轨迹、火圈的粒子效果,以及穿圈与落地时机的配合。 | 12 | Jev 已评分 | 66 |
+| [太空飞车](roadster/) | `roadster/` | Roadster 车身还原、Starman 坐姿、地球与星空的光影,以及冷气推进/起降的物理表现。 | 9 | Jev 已评分 | 33 |
+| [上海中心阻尼器](sht-tmd/) | `sht-tmd/` | 阻尼器构造按图纸还原(吊索/门架/斜撑/慧眼雕塑)、塔楼 120° 扭转,与摆振减振的工程物理。 | 6 | Jev 已评分 | 70 |
+| [森林小屋](forest-cabin/) | `forest-cabin/` | 实木叠梁与石基座的构造还原、空间比例,以及光线穿过木构时的室内氛围。 | 1 | Jev 已评分 | 66 |
+
+<!--category-stats:end-->
+
+完整、自动生成的栏目统计见 [`CATEGORY-STATS.md`](CATEGORY-STATS.md)。
 
 ### 🦩🚲 鹈鹕骑车 (`pelican-bicycle/`)
-经典 LLM 创意基准:实现「一只骑自行车的鹈鹕」。现有 25 个模型版本,栏目页为 Jev 评分排行榜。
+经典 LLM 创意基准:实现「一只骑自行车的鹈鹕」。现有 30 个模型版本,栏目页为 Jev 评分排行榜。
 
 | # | 版本 | 来源 / 说明 | 文件 |
 | --- | --- | --- | --- |
@@ -49,11 +58,16 @@
 | 23 | SenseNova 6.8 Flash | 商汤小浣熊 · SVG 动画 | `sensenova-6.8-flash.html` |
 | 24 | Solar Mini 4 | SVG 动画 | `solar-mini-4.html` |
 | 25 | Claude Opus 4.8 | SVG + SMIL 动画 | `opus-4.8.html` |
+| 26 | GPT-5.6 Terra Ultra | SVG 动画 | `gpt5.6-terra-ultra.html` |
+| 27 | LongCat 2.5 Preview | Three.js 3D | `longcat2.5-preview.html` |
+| 28 | Gemini 4 Argon | Canvas 2D | `gemini4argon.html` |
+| 29 | DeepSeek V4.1 Flash 261017 | SVG 动画 | `deepseek-4.1-flash-261017.html` |
+| 30 | DeepSeek V4.1 Flash 261017 | Three.js 3D | `deepseek-4.1-flash-261017-3d.html` |
 
-鹈鹕骑车栏目页已变为 **Jev 评分排行榜**:25 个版本由 TypeSafe 的 System One 判定模型(`jev-1.13.0`)按 4 个加权维度打分 —— 鹈鹕还原 30 / 单车结构 25 / 骑行姿态 25 / 场景构图 20,合成 0–100 总分后降序排列,卡片带名次徽标、分数徽标与各维度迷你条。详见下方「用 Jev 给版本打分」。
+鹈鹕骑车栏目页已变为 **Jev 评分排行榜**:30 个版本由 TypeSafe 的 System One 判定模型(`jev-1.13.0`)按 4 个加权维度打分 —— 鹈鹕还原 30 / 单车结构 25 / 骑行姿态 25 / 场景构图 20,合成 0–100 总分后降序排列,卡片带名次徽标、分数徽标与各维度迷你条。详见下方「用 Jev 给版本打分」。
 
 ### 🦏 犀牛绕地球 (`rhino-orbit/`)
-让模型实现「一头犀牛绕地球公转」。现有 10 个模型版本,技术方案自选(Three.js 3D、动画 SVG、Canvas 2D 混合),栏目页是 Jev 评分排行榜。
+让模型实现「一头犀牛绕地球公转」。现有 11 个模型版本,技术方案自选(Three.js 3D、动画 SVG、Canvas 2D 混合),栏目页是 Jev 评分排行榜。
 
 | # | 版本 | 来源 / 说明 | 文件 |
 | --- | --- | --- | --- |
@@ -67,13 +81,14 @@
 | 8 | Claude Opus 4.8 | Three.js 3D | `opus-4.8.html` |
 | 9 | Qwen 3.8 Flash Next | Canvas 2D | `qwen-3.8-flash-next.html` |
 | 10 | Agnes 3.0 Flash | Three.js 3D | `agnes-3.0-flash.html` |
+| 11 | Gemini 4 Argon | Three.js 3D | `gemini4argon.html` |
 
-犀牛绕地球使用一套该命题专属的评分维度 —— 犀牛造型 35 / 轨道运动 30 / 地球质感 20 / 场景氛围 15。按 `rhino-orbit/PROMPT.md` 的设计,这题**刻意不考写实尺度**(犀牛缩成小点会丢失细节、观感差),而是奖励抢眼、细节清晰的犀牛造型。由 `jev-score-rhino.mjs` 生成 `rhino-orbit/scores.json`,当前排行(满分 100):K3(86)> Gemini 3.8 Flash(84)> DeepSeek 4.1 Flash(83)> GLM-5.3 与 Ling 3.1 Flash(并列 77)> MiMo 2.6 Flash(76)> GLM 5.3 Flash(72)> Claude Opus 4.8 与 Qwen 3.8 Flash Next(并列 71)> Agnes 3.0 Flash(61)。靠前的版本几乎都胜在犀牛造型抢眼、细节清晰加上精致的地球与太空氛围(K3、DeepSeek、Gemini 的犀牛都做得又大又细);轨道运动项普遍偏弱 —— 多数版本把轨道画成清晰的倾斜椭圆,但很少表现出「近快远慢」的开普勒节奏。
+犀牛绕地球使用一套该命题专属的评分维度 —— 犀牛造型 35 / 轨道运动 30 / 地球质感 20 / 场景氛围 15。按 `rhino-orbit/PROMPT.md` 的设计,这题**刻意不考写实尺度**(犀牛缩成小点会丢失细节、观感差),而是奖励抢眼、细节清晰的犀牛造型。由 `jev-score-rhino.mjs` 生成 `rhino-orbit/scores.json`,当前排行(满分 100):K3(86)> Gemini 3.8 Flash(84)> DeepSeek 4.1 Flash(82)> GLM-5.3 与 Ling 3.1 Flash(并列 76)> MiMo 2.6 Flash(74)> GLM 5.3 Flash(72)> Claude Opus 4.8 与 Qwen 3.8 Flash Next(并列 71)> Gemini 4 Argon(67)> Agnes 3.0 Flash(61)。靠前的版本几乎都胜在犀牛造型抢眼、细节清晰加上精致的地球与太空氛围(K3、DeepSeek、Gemini 的犀牛都做得又大又细);轨道运动项普遍偏弱 —— 多数版本把轨道画成清晰的倾斜椭圆,但很少表现出「近快远慢」的开普勒节奏。
 
 > 第二批(K3、DeepSeek 4.1 Flash、Ling 3.1 Flash、MiMo 2.6 Flash、GLM 5.3 Flash、Qwen 3.8 Flash Next)是题目更新后新跑的一轮;与第一批重名的模型(Opus 4.8、GLM-5.3、Gemini 3.8 Flash)保留原来的版本,未覆盖。
 
 ### 🐘 大象走钢丝 (`elephant-tightrope/`)
-让模型实现「一头大象走钢丝」。现有 8 个模型版本,技术方案自选(Three.js 3D、Canvas 2D、SVG 动画),栏目页按模型版本归档,缩略图为真实渲染截图,暂未做 Jev 评分。
+让模型实现「一头大象走钢丝」。现有 9 个模型版本,技术方案自选(Three.js 3D、Canvas 2D、SVG 动画),栏目页为 Jev 评分排行榜。
 
 | # | 版本 | 来源 / 说明 | 文件 |
 | --- | --- | --- | --- |
@@ -85,9 +100,10 @@
 | 06 | Claude Opus 4 | SVG 动画 | `opus-4.html` |
 | 07 | GLM 5.3 Flash | SVG 动画 | `glm-5.3-flash.html` |
 | 08 | Ling 3.1 Flash | SVG 动画 | `ling-3.1-flash.html` |
+| 09 | Gemini 4 Argon | Canvas 2D | `gemini4argon.html` |
 
 ### 🪼 水母漂浮 (`jellyfish-float/`)
-让模型实现「一只在水中漂浮的水母」。现有 11 个模型版本,技术方案自选(Three.js 3D、Canvas 2D、CSS 动画),栏目页按模型版本归档,缩略图为真实渲染截图,暂未做 Jev 评分。
+让模型实现「一只在水中漂浮的水母」。现有 11 个模型版本,技术方案自选(Three.js 3D、Canvas 2D、CSS 动画),栏目页为 Jev 评分排行榜。
 
 | # | 版本 | 来源 / 说明 | 文件 |
 | --- | --- | --- | --- |

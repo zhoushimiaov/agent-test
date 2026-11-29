@@ -1,4 +1,4 @@
-// Atomic daily quotas for Zoo Test free Jev scoring.
+// Atomic daily quotas and BYOK rate limits for Zoo Test Jev scoring.
 // Kept independent of the Worker entrypoint so Node unit tests can import it.
 function json(body, status) {
   return new Response(JSON.stringify(body), {
@@ -43,8 +43,32 @@ export class QuotaLimiter {
       }
       return json(result, 200);
     }
+    if (path === "/byok-reserve") {
+      const { limit, identity, requestId } = data;
+      if (!Number.isSafeInteger(limit) || limit < 1) {
+        return json({ error: "invalid byok limit" }, 400);
+      }
+      const result = await storage.transaction(async (tx) => {
+        const prior = await tx.get("byok-r:" + requestId);
+        const used = Number((await tx.get("byok:" + identity)) || 0);
+        if (prior) return { ok: true, remaining: Math.max(0, limit - used) };
+        if (used >= limit) return { ok: false, reason: "byok" };
+        // Independent namespace: never touches "u:", "total" or the free quota.
+        await tx.put("byok:" + identity, used + 1);
+        await tx.put("byok-r:" + requestId, identity);
+        return { ok: true, remaining: Math.max(0, limit - used - 1) };
+      });
+      if (await storage.getAlarm() == null) {
+        await storage.setAlarm(Date.now() + 72 * 60 * 60 * 1000);
+      }
+      return json(result, 200);
+    }
     if (path === "/finalize") {
       await storage.delete("r:" + data.requestId);
+      return json({ ok: true }, 200);
+    }
+    if (path === "/byok-finalize") {
+      await storage.delete("byok-r:" + data.requestId);
       return json({ ok: true }, 200);
     }
     if (path === "/refund") {

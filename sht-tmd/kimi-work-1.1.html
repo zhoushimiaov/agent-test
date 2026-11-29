@@ -26,7 +26,7 @@
 <div id="leftHud" class="ui hud"><div class="hud-title">STRUCTURAL RESPONSE</div><div class="metric"><span>塔顶位移</span><div><strong id="disp">0.0</strong><em>mm</em></div></div><div class="metric"><span>质量块摆幅</span><div><strong id="massAmp">0.00</strong><em>m</em></div></div><div class="metric"><span>减振率</span><div><strong id="reduction">0.0</strong><em>%</em></div></div><canvas id="attitude" width="88" height="148"></canvas></div>
 <div id="plot" class="ui"><div id="legend"><span><i style="background:#ca746a"></i>无阻尼器</span><span><i style="background:#3f7772"></i>有阻尼器</span><span style="margin-left:auto">塔顶位移 / mm</span></div><canvas id="chart" width="800" height="176"></canvas></div>
 <div id="rightHud" class="ui hud"><div class="hud-title">TYPHOON & ENERGY</div><div class="hud-row"><span>等效风速</span><b><span id="wind">0.0</span> m/s</b></div><div class="hud-row"><span>电涡流耗能功率</span><b><span id="power">0.0</span> kW</b></div><div class="hud-row"><span>质量块行程</span><b id="travelVal">0.00 m</b></div><div class="travel"><i id="travelDot"></i></div><div class="ticks"><span>−2</span><span>0</span><span>+2 m</span></div><div id="limitNote"></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), TAU=Math.PI*2, H=632, HALL=583;

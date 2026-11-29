@@ -3,9 +3,11 @@ name: Agent Test Code Checks
 on:
   push:
     branches:
-      - "fix/security-round1-20261020"
       - main
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   review-checks:
@@ -25,6 +27,8 @@ jobs:
           node --check worker/src/index.js
           node --check worker/src/quota.js
           node --check worker/src/rubrics.js
+          node --check score-client.mjs
+          for f in jev-score*.mjs; do node --check "$f"; done
       - name: Test quota, streaming and scores
         run: node --test worker/test/*.test.mjs playground/test/*.test.mjs
       - name: Verify generated pages are in sync

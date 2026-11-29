@@ -4,13 +4,7 @@
 // since this task is about timing) — Jev assigns the graded quality judgment.
 // Run with the proxy on:
 //   NODE_USE_ENV_PROXY=1 TYPESAFE_API_KEY=... node jev-score-lion.mjs
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const KEY = process.env.TYPESAFE_API_KEY;
-if (!KEY) { console.error("missing TYPESAFE_API_KEY"); process.exit(1); }
+import { runCategoryScoring } from "./score-client.mjs";
 
 // The task every model was given.
 const TASK =
@@ -102,52 +96,11 @@ const ITEMS = [
     desc: "A Canvas 2D night circus arena on a very dark maroon-purple background with a faint warm glow. A tawny orange lion with a dark brown mane advances along the ground at the lower right, lit warmly from one side; a large tilted fire hoop (inner radius 130, tube 16, tilted 58 degrees) is placed ahead of its path in the upper right of the frame, glowing dimly orange rather than brightly burning. The scene layers parallax background, ground dust and foreground grass with soft ground shadows. The page animates a run-up and jump: takeoff at 2.72 s, a ballistic arc whose apex reaches roughly the height of the ring centre, and a landing at 4.02 s. In the captured still the lion is on the ground in its run-up and the hoop's flames are subdued; the whole image is dark, with lion and ring present but low-contrast." },
 ];
 
-const questions = Object.fromEntries(
-  Object.entries(DIMS).map(([k, d]) => [k, { type: "score", instructions: d.instructions, criteria: d.criteria }])
-);
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function scoreOne(item) {
-  const body = { model: "jev-latest", state: { task: TASK, rendering: item.render, depiction: item.desc }, questions };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 429 || res.status === 529) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`${item.slug}: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-  throw new Error(`${item.slug}: retries exhausted`);
-}
-
-const results = [];
-for (const item of ITEMS) {
-  const r = await scoreOne(item);
-  const dims = {};
-  let total = 0;
-  for (const [k, d] of Object.entries(DIMS)) {
-    const a = r.answers[k];
-    const frac = a.score / (d.criteria.length - 1);
-    dims[k] = { score: +a.score.toFixed(2), confidence: +a.confidence.toFixed(2), frac: +frac.toFixed(3) };
-    total += d.weight * frac;
-  }
-  const entry = { slug: item.slug, total: Math.round(total), dims, jev: r.model };
-  results.push(entry);
-  console.log(`${item.slug.padEnd(24)} total=${entry.total}  ` +
-    Object.entries(dims).map(([k, v]) => `${k}=${v.score}`).join(" "));
-}
-
-results.sort((a, b) => b.total - a.total);
-results.forEach((e, i) => (e.rank = i + 1));
-
-const out = {
-  generatedAt: new Date().toISOString(),
-  model: results[0]?.jev || "jev",
-  weights: Object.fromEntries(Object.entries(DIMS).map(([k, d]) => [k, d.weight])),
+process.exitCode = await runCategoryScoring({
+  key: process.env.TYPESAFE_API_KEY,
+  category: "lion-fire-hoop",
+  task: TASK,
+  items: ITEMS,
+  dims: DIMS,
   dimLabels: { arc: "跳跃弧线", through: "穿圈时机", fire: "火圈效果", scene: "造型与场景" },
-  results,
-};
-writeFileSync(join(ROOT, "lion-fire-hoop", "scores.json"), JSON.stringify(out, null, 2));
-console.log(`\nWrote lion-fire-hoop/scores.json — ${results.length} versions, top: ${results[0].slug} (${results[0].total}).`);
+});

@@ -224,12 +224,432 @@ export const RUBRICS = {
       },
     },
   },
+  "penguin-ski-jump": {
+    task:
+      "Create a self-contained web page animating 'a penguin ski-jumping off a ramp'. " +
+      "What matters is the hard part of this subject: the penguin accelerating down the " +
+      "in-run, launching off the ramp lip and flying in a believable parabolic arc before " +
+      "landing and cushioning on the slope — a real takeoff-flight-landing sequence, not a " +
+      "static pose at the top. A following camera that tracks the penguin through the jump " +
+      "and shadows that move with it are the second axis (this subject nearly demands 3D). " +
+      "An appealing penguin in a skiing/aerodynamic posture and a polished snowy scene round " +
+      "it out. Photoreal accuracy is not the point; the motion arc and camera/shadow work are.",
+    dimLabels: { flight: "起跳腾空", camera: "相机跟随", scene: "场景阴影", penguin: "企鹅姿态" },
+    dims: {
+      flight: {
+        weight: 35,
+        instructions:
+          "Rate the JUMP ARC: does the penguin actually accelerate down the in-run, launch off the ramp lip and fly in a believable parabola before landing/cushioning — a complete takeoff-flight-landing motion — rather than sitting mostly static at the top of the ramp with little or no real airborne flight? This is the headline test.",
+        criteria: [
+          "No real motion — penguin essentially static, no takeoff or flight",
+          "Some sliding or a small hop, but no clear airborne parabola or landing",
+          "A recognizable jump: launches off the ramp and flies, with a roughly believable arc",
+          "A full, convincing in-run → launch → parabolic flight → landing/cushion sequence",
+        ],
+      },
+      camera: {
+        weight: 20,
+        instructions:
+          "Rate the CAMERA / CINEMATOGRAPHY: does the viewpoint follow or track the penguin through the jump (dynamic framing, depth, motion) rather than a single fixed flat shot?",
+        criteria: [
+          "Static, flat, fixed single view with no sense of motion",
+          "Mostly fixed, with minor panning or parallax",
+          "A camera that clearly follows the action with some dynamism and depth",
+          "Lively, well-judged tracking camera that follows the arc with strong depth and motion",
+        ],
+      },
+      scene: {
+        weight: 25,
+        instructions:
+          "Rate the SCENE and SHADOWS: a readable ski-jump setting — ramp/in-run, snow slope, landing hill — with shadows/depth that track the motion, good contrast and polish, versus a sparse, flat or washed-out stage where elements are hard to read.",
+        criteria: [
+          "Crude, flat or so low-contrast the scene is hard to read",
+          "A basic ramp-and-snow scene, little depth or shadow, plain",
+          "A clear, pleasant snowy ski-jump scene with some depth/shadow and polish",
+          "A rich, well-composed scene with ramp, slope, depth and shadows reading clearly, strong atmosphere",
+        ],
+      },
+      penguin: {
+        weight: 20,
+        instructions:
+          "Rate the PENGUIN: an appealing, clearly readable penguin in a skiing/jumping posture (tuck, skis, lean) — versus a tiny, vague or hard-to-see figure.",
+        criteria: [
+          "No readable penguin, or a tiny indistinct blob",
+          "A simple penguin but stiff, plain or hard to make out",
+          "A clear, appealing penguin with a recognizable skiing posture",
+          "A charming, well-detailed penguin with a convincing aerodynamic/skiing pose",
+        ],
+      },
+    },
+  },
+  "whale-over-city": {
+    task:
+      "Create a self-contained web page animating 'a giant whale swimming in the sky " +
+      "over a city'. What matters is the hard part of this subject: a strong SURREAL " +
+      "SCALE CONTRAST (the whale should be dramatically huge relative to the buildings), " +
+      "and — the key difficulty — correct CLOUD OCCLUSION / z-layering, where some clouds " +
+      "pass in front of the whale and some behind it so the whale genuinely reads as " +
+      "swimming THROUGH the clouds, rather than being flatly pasted entirely in front of " +
+      "or behind everything. A believable whale form and gentle swimming motion, plus an " +
+      "atmospheric city and sky, round it out. Photoreal accuracy is not the point.",
+    dimLabels: { scale: "尺度反差", occlusion: "穿云遮挡", whale: "鲸鱼造型", scene: "城市氛围" },
+    dims: {
+      scale: {
+        weight: 30,
+        instructions:
+          "Rate the SURREAL SCALE CONTRAST: is the whale dramatically, impossibly huge relative to the city buildings so the image feels surreal — versus a whale that is small, modest, or roughly building-sized with little sense of exaggeration?",
+        criteria: [
+          "No clear whale, or whale tiny/indistinct with no scale statement",
+          "Whale present but small or only modestly larger than buildings — weak contrast",
+          "Whale clearly large over the city, a decent surreal contrast",
+          "Whale dramatically, overwhelmingly huge against the buildings — a strong surreal scale statement",
+        ],
+      },
+      occlusion: {
+        weight: 30,
+        instructions:
+          "Rate the CLOUD OCCLUSION / z-layering, the key difficulty: do some clouds clearly pass IN FRONT of the whale while others sit BEHIND it, so the whale reads as genuinely swimming through the cloud layer — versus the whale flatly in front of (or behind) everything with no interleaving, or essentially no clouds at all?",
+        criteria: [
+          "No clouds, or whale flatly pasted over/under everything with no depth interplay",
+          "Clouds present but all on one side of the whale — no real front/back interleaving",
+          "Some cloud passes in front as well as behind, giving a partial sense of swimming through",
+          "Clear, convincing interleaving — clouds both in front of and behind the whale so it truly swims through the cloud layer",
+        ],
+      },
+      whale: {
+        weight: 20,
+        instructions:
+          "Rate the WHALE itself: a believable, well-formed whale with gentle swimming motion (body, fins, tail reading clearly and moving), versus a crude, stiff, or barely-legible shape.",
+        criteria: [
+          "No real whale or an unreadable blob",
+          "Rough whale shape, stiff or hard to read",
+          "Clear, decent whale with some swimming motion",
+          "Well-formed, appealing whale gliding with convincing motion",
+        ],
+      },
+      scene: {
+        weight: 20,
+        instructions:
+          "Rate the CITY and SKY atmosphere: a convincing, well-composed cityscape and sky (skyline, lighting, mood, overall polish), versus a sparse, dark, or crude backdrop.",
+        criteria: [
+          "Crude or near-empty backdrop with no composition",
+          "Basic city/sky, plain or murky",
+          "A coherent, atmospheric city and sky with decent polish",
+          "A rich, striking cityscape and sky with strong lighting, mood and composition",
+        ],
+      },
+    },
+  },
+  "octopus-drummer": {
+    task:
+      "Create a self-contained web page animating 'an octopus playing a drum kit'. " +
+      "What matters is the hard part of this subject: the eight arms sensibly " +
+      "distributed across the different pieces of a drum kit (bass drum, toms, snare, " +
+      "cymbals/hi-hat) — each limb covering a piece rather than a few arms or arms just " +
+      "splayed symmetrically — and a convincing sense of active, coordinated drumming " +
+      "(sticks landing on heads and cymbals, rhythmic motion). A complete, recognizable " +
+      "kit and an appealing character/stage round it out. Photoreal accuracy is not the " +
+      "point; the many-limbed coordination is.",
+    dimLabels: { arms: "八腕分配", drumming: "打击协调", kit: "鼓组完整", beauty: "整体美感" },
+    dims: {
+      arms: {
+        weight: 35,
+        instructions:
+          "Rate the EIGHT-ARM DISTRIBUTION: are there clearly many arms (ideally eight), each sensibly assigned to a distinct drum or cymbal, so the octopus looks like it is using its limbs to cover the whole kit — rather than only a couple of visible arms, or arms splayed symmetrically as decoration without landing on specific pieces? This is the headline test.",
+        criteria: [
+          "No octopus/arms visible, or arms not addressing the kit at all",
+          "Only a few arms read, or arms splay symmetrically without clearly covering distinct drum pieces",
+          "Several arms clearly reach different drums/cymbals, covering much of the kit",
+          "Many (near eight) arms, each purposefully assigned to its own drum or cymbal, covering the whole kit convincingly",
+        ],
+      },
+      drumming: {
+        weight: 25,
+        instructions:
+          "Rate the DRUMMING COORDINATION: does it read as actively, rhythmically drumming — sticks/arm tips landing on drum heads and cymbals, a sense of motion or impact (bounce, hit flashes, flying notes) — rather than a static pose holding sticks?",
+        criteria: [
+          "Static — no sense of striking or playing",
+          "A playing pose but little real motion or contact with the drums",
+          "Clear drumming action on several pieces with some sense of rhythm/motion",
+          "Lively, coordinated drumming — arms striking across the kit with strong motion and impact cues",
+        ],
+      },
+      kit: {
+        weight: 20,
+        instructions:
+          "Rate the DRUM KIT: is it a proper, recognizable kit — bass drum, toms, snare and cymbals/hi-hat — sensibly arranged around the player, versus a sparse or incomplete set.",
+        criteria: [
+          "No real kit, or one or two vague drums",
+          "A partial kit missing obvious pieces",
+          "A recognizable kit with most pieces present and arranged",
+          "A full, well-arranged kit (bass, toms, snare, multiple cymbals) reading clearly",
+        ],
+      },
+      beauty: {
+        weight: 20,
+        instructions:
+          "Rate the overall CHARACTER and SCENE: appeal of the octopus design, color, stage composition, lighting and polish of the whole image.",
+        criteria: [
+          "Crude or unpleasant, with no real composition",
+          "Basic and plain",
+          "A pleasing, coherent character and stage with decent polish",
+          "A striking, charming, polished composition with strong color, staging and atmosphere",
+        ],
+      },
+    },
+  },
+  "lion-fire-hoop": {
+    task:
+      "Create a self-contained web page animating 'a lion leaping through a ring of fire'. " +
+      "What matters is a believable jump: a gravity-shaped parabolic arc from run-up to " +
+      "take-off, apex and landing; the lion actually passing through the CENTER of the " +
+      "flaming hoop at the top of its arc with the timing aligned (inside the ring " +
+      "mid-jump, not early or late, no clipping); a convincing fire ring with flames and " +
+      "sparks; and an appealing lion and overall scene. Photoreal accuracy is not required " +
+      "— the jump reading correctly in time and space is the point.",
+    dimLabels: { arc: "跳跃弧线", through: "穿圈时机", fire: "火圈效果", scene: "造型与场景" },
+    dims: {
+      arc: {
+        weight: 30,
+        instructions:
+          "Rate the JUMP ARC: does a lion perform a believable leap with a gravity-shaped parabolic trajectory — crouch/run-up, take-off, a rounded apex, then landing — rather than sliding, floating, teleporting, or no jump at all? A lion that never leaves the ground, or no visible lion, scores lowest.",
+        criteria: [
+          "No lion visible, or no jump at all (lion absent or static on the ground)",
+          "The lion moves but there is no real parabolic leap — it slides, floats flatly, or only shuffles toward the ring",
+          "A recognizable jump with a roughly parabolic arc, if a little stiff or imperfectly timed",
+          "A convincing, gravity-shaped parabolic leap — clear crouch/take-off, rounded apex and landing",
+        ],
+      },
+      through: {
+        weight: 30,
+        instructions:
+          "Rate PASSING THROUGH THE RING ON TIME: does the lion actually travel through the CENTER of the fire hoop at the apex of its jump, with the timing aligned so it is inside the ring mid-leap (not jumping before/after the ring, not clipping through the rim or missing it)? If no lion passes through the ring, score lowest.",
+        criteria: [
+          "The lion never passes through the ring (absent, misses it, or there is no jump)",
+          "The lion reaches the ring but the pass-through is off — it goes around/behind, clips the rim, or the timing is clearly wrong",
+          "The lion passes through the ring roughly on time, with minor timing or alignment issues",
+          "The lion passes cleanly through the ring center exactly at the apex, timing precisely aligned",
+        ],
+      },
+      fire: {
+        weight: 20,
+        instructions:
+          "Rate the FIRE RING: how convincing are the flames, sparks, glow and heat of the hoop — a living ring of fire with flickering flames and drifting embers, versus a plain glowing circle or static outline.",
+        criteria: [
+          "No ring, or a flat drawn circle with no fire",
+          "A glowing ring with minimal flame feeling",
+          "A clearly flaming ring with some flicker, sparks or glow",
+          "A vivid, lively ring of fire — flickering flames, embers/sparks and warm glow working together",
+        ],
+      },
+      scene: {
+        weight: 20,
+        instructions:
+          "Rate the LION design and overall SCENE: how appealing and readable the lion character is, plus composition, color, lighting, staging and polish of the whole image.",
+        criteria: [
+          "Crude or unreadable, with no real composition",
+          "Basic and plain, or the lion is barely legible",
+          "A pleasing, coherent lion and scene with decent polish",
+          "A striking, well-composed lion and stage with strong color, lighting and atmosphere",
+        ],
+      },
+    },
+  },
+  roadster: {
+    task:
+      "Create a self-contained web page of 'SpaceX flying the Tesla Roadster': a cherry-red " +
+      "Tesla Roadster with the spacesuited Starman at the wheel, floating/drifting through space " +
+      "with Earth and stars behind it (or a cold-gas-thruster variant: vertical take-off, ramp jump " +
+      "and soft landing). What matters is the car actually reading as a Roadster (roadster body " +
+      "proportions, wheels, cabin), the Starman figure seated at the wheel in the classic relaxed " +
+      "pose with arm on the sill, convincing space lighting (single sun, Earth curvature, stars), " +
+      "and physical plausibility of thrust, drift and landing.",
+    dimLabels: { vehicle: "整车还原", starman: "Starman 姿态", space: "太空场景", flight: "飞行动力学" },
+    dims: {
+      vehicle: {
+        weight: 30,
+        instructions:
+          "Rate the ROADSTER CAR: does the vehicle read as a Tesla Roadster / sports car — low roadster proportions with a long hood, cabin, distinct front and rear, and visible wheels — rendered with enough shape detail to be recognizable, versus a generic box, an unrecognizable blob, or no car at all?",
+        criteria: [
+          "No car visible, or a shape that cannot be read as a car at all",
+          "A car is present but crude or wrong-proportioned — boxy, missing wheels/cabin, or barely identifiable",
+          "A recognizable sports car with roadster proportions and basic body detail",
+          "A clearly detailed Roadster — correct proportions, cabin, wheels, lights/panels readable as a Tesla roadster",
+        ],
+      },
+      starman: {
+        weight: 25,
+        instructions:
+          "Rate the STARMAN figure: is there a spacesuited driver seated at the wheel in the classic relaxed Starman pose (arm resting on the window sill, one hand on the wheel), legible as a suited human, versus a missing driver, a vague figure, or an unreadable puppet?",
+        criteria: [
+          "No driver figure at all",
+          "A vague or crude figure that barely suggests a seated driver",
+          "A clearly seated spacesuited driver with a plausible pose",
+          "A legible, well-posed Starman — suit and helmet details visible, arm on the sill / hand on the wheel, relaxed posture",
+        ],
+      },
+      space: {
+        weight: 20,
+        instructions:
+          "Rate the SPACE SCENE and lighting: Earth (or Moon/planetary body) and a star field behind the car, single-source sunlight with correct dark shadows, sense of vacuum and scale — versus a flat gradient background, no celestial reference, or earthbound staging.",
+        criteria: [
+          "No sense of space — flat backdrop, no Earth/stars/light direction",
+          "Minimal space cues (a few stars or a gradient), weak lighting",
+          "A convincing space backdrop with Earth/stars and directional sunlight",
+          "A striking space scene — Earth with atmosphere/curvature, dense stars, dramatic single-source light on the car",
+        ],
+      },
+      flight: {
+        weight: 25,
+        instructions:
+          "Rate the MOTION and PHYSICS of the piece: a drifting/tumbling roadster in vacuum (slow rotation, inertia), or — for the thruster variants — vertical take-off, cold-gas plumes from believable nozzles, a physically plausible trajectory and a soft landing, versus a static diorama, jerky teleporting, or thrust that looks wrong.",
+        criteria: [
+          "Static scene with no motion, or motion that is broken/jerky",
+          "Some motion (drift/spin or launch) but physically unconvincing — no plumes, wrong trajectory, hard stop",
+          "Believable motion — smooth drift/tumble or a plausible launch-and-land sequence with visible thruster effect",
+          "Convincing dynamics — inertial drift/tumble, or a full take-off → maneuver → soft-landing sequence with well-realized cold-gas plumes",
+        ],
+      },
+    },
+  },
+  "sht-tmd": {
+    task:
+      "Create a single self-contained HTML page: a real-time, parametric 3D visualization of the " +
+      "eddy-current pendulum tuned mass damper in the crown of the 632 m Shanghai Tower ('上海之巅'). " +
+      "It must replay the sequence typhoon arrives → tower twists and sways → the 1000-ton mass " +
+      "swings out of phase to absorb energy → eddy-current rods dissipate it → detuning degrades " +
+      "the reduction, with real drawings supplied as reference. Judged on: building the damper to " +
+      "the drawings (tall red mass block ≈8.1×5.2 m hung by ~12 cables from fixed double main beams, " +
+      "a golden non-load-bearing portal frame, 4 diagonal snubbers/dampers that extend and compress " +
+      "with the swing, the stacked-ring 'Shanghai Eye' sculpture on a gilded base), the tower itself " +
+      "(rounded-triangle plan twisting ~120° with a double-skin facade), the city context (Huangpu " +
+      "river on the west as a convex bank, SWFC / Jinmao / Oriental Tower recognizable), engineering " +
+      "physics (resonance, out-of-phase swing, stroke limits, reduction ratio), 3D craft, and the " +
+      "information/interaction design of the telemetry UI.",
+    dimLabels: { fidelity: "造型还原", physics: "工程物理", visual: "三维表现", hud: "信息交互", city: "城市环境" },
+    dims: {
+      fidelity: {
+        weight: 30,
+        instructions:
+          "Rate FIDELITY TO THE DRAWINGS: the damper machine itself — a tall red mass block with proportions near 8.1 m high × 5.2 m wide (≈1.55:1, not a cube/ball/flat box), hung by many cables (ideally ~12) from fixed double main beams at the top, a golden four-leg portal frame that does NOT carry the load, and 4 diagonal snubber dampers reaching to the floor that visibly extend/compress with the swing — plus the stacked-ring 'Shanghai Eye' sculpture and the tower's rounded-triangle plan with ~120° twist and double-skin facade.",
+        criteria: [
+          "Damper is generic or absent — a cube/ball mass, a column instead of cables, no portal or snubbers, tower is a plain cylinder/box",
+          "Some recognizable elements (a hanging mass, a tower) but key drawing facts wrong — wrong block proportions, few/no cables, portal missing or load-bearing, no snubbers, little or no twist",
+          "Most elements present and roughly right — blocky red mass on multiple cables, portal frame, some snubbers, tower with visible twist and layered facade; details imperfect",
+          "Faithful to the drawings — tall red block ≈1.55:1 on ~12 cables under fixed double beams, golden non-load-bearing portal, 4 live snubbers, stacked-ring eye sculpture, rounded-triangle tower twisting ~120° with double skin",
+        ],
+      },
+      physics: {
+        weight: 25,
+        instructions:
+          "Rate the ENGINEERING PHYSICS: does the tower sway with the typhoon while the mass swings OUT OF PHASE to absorb energy; is there a believable storm build-up (calm → resonance → damper engaging → peak → detuning/degradation); does the mass respect a stroke limit (±~2 m servo stop); are telemetry numbers (sway amplitude, stroke, reduction ratio, damping) plausible and mutually consistent — versus things just wobbling arbitrarily?",
+        criteria: [
+          "No real physics — objects wobble or nothing moves; no phase relation, no limits, meaningless or absent numbers",
+          "Things move and there are numbers, but the physics reads wrong — mass in phase with the tower, no stroke limit, no storm narrative, telemetry decorative",
+          "A believable coupled response — out-of-phase swing, a storm timeline, stroke limiting and a stated reduction ratio that track the motion",
+          "Convincing engineering simulation — phase lag visible, 5-stage typhoon timeline, ±2 m stroke stop with saturation, reduction ratio degrading on detuning, consistent telemetry",
+        ],
+      },
+      visual: {
+        weight: 20,
+        instructions:
+          "Rate the 3D CRAFT: modeling precision, materials (translucent glass skin, gilded metal, jade-like sculpture), lighting and shadows, camera work (orbit/cinematic moves, cutaway section through the damper hall), overall architectural-model aesthetics.",
+        criteria: [
+          "Crude geometry, broken or flat shading, unreadable space",
+          "Basic but readable 3D — simple boxes and a working camera, little material or light work",
+          "Good 3D — clean geometry, decent materials/lighting, a usable camera and some spatial storytelling",
+          "Excellent 3D — refined geometry and materials, considered lighting, cinematic or cutaway cameras that reveal the damper hall, architectural-model polish",
+        ],
+      },
+      hud: {
+        weight: 15,
+        instructions:
+          "Rate the INFORMATION & INTERACTION design: a professional telemetry HUD (wind speed, sway, stroke, reduction), live charts, and parameters that genuinely drive the physics when adjusted — versus decorative labels, no data, or controls that change nothing.",
+        criteria: [
+          "No HUD or data at all; no interactivity",
+          "Some labels or controls, but data is sparse/static and controls don't really drive the simulation",
+          "A solid telemetry layer — live numbers and at least one chart, and controls that alter the physics",
+          "Professional instrumentation — staged telemetry, live charts, and parametric controls (wind, tuning, stiffness…) that visibly and correctly drive the response",
+        ],
+      },
+      city: {
+        weight: 10,
+        instructions:
+          "Rate the CITY CONTEXT: the Huangpu river on the WEST curving around Lujiazui as a convex bank, with recognizable landmarks nearby — SWFC (thin slab with a trapezoid opening), Jinmao (octagonal pagoda set-backs), Oriental Tower (three columns, two spheres) — plus a plausible road ring, versus no city or a generic skyline.",
+        criteria: [
+          "No city context at all",
+          "A generic skyline or abstract blocks with no identifiable landmarks and no river",
+          "A recognizable Lujiazui setting — river present, one or two landmarks identifiable",
+          "A faithful setting — Huangpu on the west convex bank, all three landmarks recognizable, road ring plausible",
+        ],
+      },
+    },
+  },
+  "forest-cabin": {
+    task:
+      "Create a self-contained web page presenting Peter Zumthor's Leis Houses (莱斯木屋) — " +
+      "timber houses in a Swiss alpine valley built in the local Strickbau method, where squared " +
+      "logs are stacked layer by layer on a stone plinth under a low-pitched roof. The building " +
+      "carries almost no ornament: its character comes from the thickness of the timber, the " +
+      "shadows in the joints, and the way daylight travels through the interior. The page should " +
+      "let the viewer roam the building and study it, judged on: how faithfully the construction " +
+      "is modelled (stacked log courses, stone plinth, gable and roof proportions, window and door " +
+      "openings), the material detail (wood grain, joint seams, masonry), the interior light and " +
+      "atmosphere (raking light through openings, soft shadow, silence), and the presentation " +
+      "(camera views and interface) that communicates the architecture.",
+    dimLabels: { construction: "构造还原", material: "材质细节", light: "室内光影", presentation: "呈现与漫游" },
+    dims: {
+      construction: {
+        weight: 30,
+        instructions:
+          "Rate the CONSTRUCTION FIDELITY: is the building actually built as stacked log courses (Strickbau) on a stone plinth with a low gabled roof — distinct horizontal timber layers with visible joints at the corners, a stone base, correct gable and roof pitch, real window/door openings — versus a generic box, a cabin made of smooth walls, or an abstract mass with no timber logic?",
+        criteria: [
+          "No building, or an abstract mass/box with no recognizable timber construction",
+          "A house-like shape, but the construction is generic — smooth walls, no log courses, no plinth, or wrong roof",
+          "A clearly timber building with stacked courses, a stone base and a gabled roof; some joints/openings approximate",
+          "Faithful Strickbau — layered log courses with corner joints, stone plinth, correct gable and low roof pitch, real openings, proportions right",
+        ],
+      },
+      material: {
+        weight: 25,
+        instructions:
+          "Rate MATERIAL AND DETAIL: how convincing the timber is (grain, weathered tone, thickness of each course, joint seams and shadow lines) and the masonry plinth, versus flat untextured surfaces or plastic-looking geometry.",
+        criteria: [
+          "Flat, untextured surfaces with no material character",
+          "Basic color only — wood and stone told apart by hue, no grain, seams or weathering",
+          "Readable materials — timber tone and grain, visible course seams, a stone base with some texture",
+          "Rich, tactile materials — weathered wood grain, deep joint shadows, layered stone, convincing surface detail at close range",
+        ],
+      },
+      light: {
+        weight: 25,
+        instructions:
+          "Rate INTERIOR LIGHT AND ATMOSPHERE: raking daylight through openings, soft indirect bounce, deep quiet shadow, haze or mist in the valley — the sense of a silent, contemplative space — versus flat even lighting or a scene with no atmosphere.",
+        criteria: [
+          "Flat, evenly lit render with no atmosphere or shadow",
+          "Some lighting variation, but no real sense of light entering the interior or of mood",
+          "A convincing lit scene — directional daylight, shadow and some interior glow through openings",
+          "Atmospheric and evocative — raking light through openings, soft bounce, deep quiet shadow, valley haze; the space feels silent",
+        ],
+      },
+      presentation: {
+        weight: 20,
+        instructions:
+          "Rate PRESENTATION: the camera work and interface that let a viewer study the building — multiple architectural views (axon, facade, interior/hearth), orbit or walkthrough, labelled hotspots or parameters — versus a single static view with no way to explore.",
+        criteria: [
+          "One static view, no way to explore or identify anything",
+          "A single controllable camera with no other views or information",
+          "Several camera views and some labels/parameters that help study the building",
+          "A curated architectural presentation — multiple named views (axon/facade/interior), hotspots, environment presets, a considered interface",
+        ],
+      },
+    },
+  },
 };
 
-// Fallback for the categories that have no dedicated rubric yet (penguin,
-// whale, octopus, lion) and for 自定义 prompts. Four generic creative-coding
-// dimensions; `taskHint` (the preset's own prompt or title) is folded into the
-// task so Jev still knows what was asked.
+// Fallback for custom / unknown prompts typed into the Playground. Four generic
+// creative-coding dimensions; `taskHint` (the preset's own prompt or title) is
+// folded into the task so Jev still knows what was asked.
 export const GENERIC = {
   dimLabels: { subject: "主体还原", motion: "动态表现", scene: "场景氛围", beauty: "整体美感" },
   dims: {
