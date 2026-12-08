@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-20T02:25:31.426Z",
-  "model": "jev-1.13.0",
+  "generatedAt": "2026-12-08T09:04:50.427Z",
+  "model": "jev-1.14.0",
   "weights": {
     "pelican": 30,
     "bicycle": 25,
@@ -15,433 +15,209 @@
   },
   "results": [
     {
-      "slug": "ling-3.1-flash",
-      "total": 97,
-      "dims": {
-        "pelican": {
-          "score": 2.89,
-          "confidence": 0.91,
-          "frac": 0.963
-        },
-        "bicycle": {
-          "score": 2.99,
-          "confidence": 1,
-          "frac": 0.997
-        },
-        "riding": {
-          "score": 2.78,
-          "confidence": 0.78,
-          "frac": 0.927
-        },
-        "scene": {
-          "score": 2.97,
-          "confidence": 0.97,
-          "frac": 0.99
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 1
-    },
-    {
-      "slug": "opus-4.8",
-      "total": 97,
-      "dims": {
-        "pelican": {
-          "score": 2.91,
-          "confidence": 0.92,
-          "frac": 0.97
-        },
-        "bicycle": {
-          "score": 2.99,
-          "confidence": 1,
-          "frac": 0.997
-        },
-        "riding": {
-          "score": 2.84,
-          "confidence": 0.82,
-          "frac": 0.947
-        },
-        "scene": {
-          "score": 2.86,
-          "confidence": 0.86,
-          "frac": 0.953
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 2
-    },
-    {
       "slug": "k3-svg",
-      "total": 96,
+      "total": 94,
       "dims": {
         "pelican": {
-          "score": 2.88,
-          "confidence": 0.88,
-          "frac": 0.96
+          "score": 2.67,
+          "confidence": 0.69,
+          "frac": 0.89
         },
         "bicycle": {
-          "score": 2.98,
-          "confidence": 0.99,
-          "frac": 0.993
-        },
-        "riding": {
-          "score": 2.84,
-          "confidence": 0.84,
-          "frac": 0.947
-        },
-        "scene": {
-          "score": 2.8,
-          "confidence": 0.8,
-          "frac": 0.933
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 3
-    },
-    {
-      "slug": "hy4",
-      "total": 96,
-      "dims": {
-        "pelican": {
-          "score": 2.82,
-          "confidence": 0.8,
-          "frac": 0.94
-        },
-        "bicycle": {
-          "score": 2.99,
-          "confidence": 0.99,
-          "frac": 0.997
-        },
-        "riding": {
-          "score": 2.88,
-          "confidence": 0.89,
-          "frac": 0.96
-        },
-        "scene": {
-          "score": 2.8,
-          "confidence": 0.8,
-          "frac": 0.933
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 4
-    },
-    {
-      "slug": "gpt5.6-terra-ultra",
-      "total": 96,
-      "dims": {
-        "pelican": {
-          "score": 2.88,
-          "confidence": 0.9,
-          "frac": 0.96
-        },
-        "bicycle": {
-          "score": 2.99,
-          "confidence": 1,
-          "frac": 0.997
-        },
-        "riding": {
-          "score": 2.72,
-          "confidence": 0.72,
-          "frac": 0.907
-        },
-        "scene": {
-          "score": 2.96,
-          "confidence": 0.96,
-          "frac": 0.987
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 5
-    },
-    {
-      "slug": "k3-3d",
-      "total": 95,
-      "dims": {
-        "pelican": {
-          "score": 2.85,
-          "confidence": 0.86,
-          "frac": 0.95
-        },
-        "bicycle": {
-          "score": 2.86,
-          "confidence": 0.87,
-          "frac": 0.953
-        },
-        "riding": {
-          "score": 2.72,
-          "confidence": 0.72,
-          "frac": 0.907
-        },
-        "scene": {
-          "score": 2.94,
-          "confidence": 0.94,
-          "frac": 0.98
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 6
-    },
-    {
-      "slug": "tierflow-pro-router",
-      "total": 91,
-      "dims": {
-        "pelican": {
-          "score": 2.46,
-          "confidence": 0.46,
-          "frac": 0.82
-        },
-        "bicycle": {
-          "score": 2.84,
-          "confidence": 0.84,
-          "frac": 0.947
+          "score": 2.92,
+          "confidence": 0.91,
+          "frac": 0.973
         },
         "riding": {
           "score": 2.79,
-          "confidence": 0.77,
+          "confidence": 0.81,
           "frac": 0.93
         },
         "scene": {
-          "score": 2.95,
-          "confidence": 0.95,
-          "frac": 0.983
+          "score": 2.89,
+          "confidence": 0.89,
+          "frac": 0.963
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 7
+      "jev": "jev-1.14.0",
+      "rank": 1
     },
     {
-      "slug": "gemini-3.8-flash",
-      "total": 90,
+      "slug": "hy4",
+      "total": 94,
       "dims": {
         "pelican": {
-          "score": 2.57,
-          "confidence": 0.56,
-          "frac": 0.857
-        },
-        "bicycle": {
-          "score": 2.98,
-          "confidence": 1,
-          "frac": 0.993
-        },
-        "riding": {
-          "score": 2.38,
-          "confidence": 0.45,
-          "frac": 0.793
-        },
-        "scene": {
-          "score": 3,
-          "confidence": 1,
-          "frac": 1
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 8
-    },
-    {
-      "slug": "deepseek-4.1-flash-261017",
-      "total": 89,
-      "dims": {
-        "pelican": {
-          "score": 2.13,
-          "confidence": 0.12,
-          "frac": 0.71
-        },
-        "bicycle": {
-          "score": 2.96,
-          "confidence": 0.97,
-          "frac": 0.987
-        },
-        "riding": {
           "score": 2.73,
           "confidence": 0.74,
           "frac": 0.91
         },
-        "scene": {
-          "score": 3,
-          "confidence": 1,
-          "frac": 1
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 9
-    },
-    {
-      "slug": "haiku-5.5-tabbit",
-      "total": 85,
-      "dims": {
-        "pelican": {
-          "score": 2.58,
-          "confidence": 0.57,
-          "frac": 0.86
-        },
         "bicycle": {
-          "score": 2.69,
-          "confidence": 0.7,
-          "frac": 0.897
+          "score": 2.95,
+          "confidence": 0.95,
+          "frac": 0.983
         },
         "riding": {
-          "score": 2.11,
-          "confidence": 0.37,
-          "frac": 0.703
+          "score": 2.82,
+          "confidence": 0.81,
+          "frac": 0.94
         },
         "scene": {
-          "score": 2.85,
-          "confidence": 0.85,
-          "frac": 0.95
+          "score": 2.84,
+          "confidence": 0.84,
+          "frac": 0.947
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 10
+      "jev": "jev-1.14.0",
+      "rank": 2
     },
     {
-      "slug": "deepseek-4.1-flash-261017-3d",
-      "total": 85,
+      "slug": "ling-3.1-flash",
+      "total": 94,
       "dims": {
         "pelican": {
-          "score": 1.9,
-          "confidence": 0.42,
-          "frac": 0.633
-        },
-        "bicycle": {
-          "score": 2.79,
-          "confidence": 0.79,
-          "frac": 0.93
-        },
-        "riding": {
-          "score": 2.75,
+          "score": 2.76,
           "confidence": 0.76,
-          "frac": 0.917
-        },
-        "scene": {
-          "score": 2.99,
-          "confidence": 1,
-          "frac": 0.997
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 11
-    },
-    {
-      "slug": "glm-5.3-flash",
-      "total": 83,
-      "dims": {
-        "pelican": {
-          "score": 2.27,
-          "confidence": 0.26,
-          "frac": 0.757
+          "frac": 0.92
         },
         "bicycle": {
-          "score": 2.86,
-          "confidence": 0.84,
-          "frac": 0.953
-        },
-        "riding": {
-          "score": 2.47,
-          "confidence": 0.47,
-          "frac": 0.823
-        },
-        "scene": {
-          "score": 2.36,
-          "confidence": 0.64,
-          "frac": 0.787
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 12
-    },
-    {
-      "slug": "tierflow-pro-router-3d",
-      "total": 83,
-      "dims": {
-        "pelican": {
-          "score": 1.85,
-          "confidence": 0.63,
-          "frac": 0.617
-        },
-        "bicycle": {
-          "score": 2.97,
+          "score": 2.98,
           "confidence": 0.99,
-          "frac": 0.99
+          "frac": 0.993
         },
         "riding": {
-          "score": 2.44,
-          "confidence": 0.43,
-          "frac": 0.813
+          "score": 2.6,
+          "confidence": 0.6,
+          "frac": 0.867
         },
         "scene": {
-          "score": 2.88,
-          "confidence": 0.88,
-          "frac": 0.96
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 13
-    },
-    {
-      "slug": "sensenova-6.8-flash",
-      "total": 78,
-      "dims": {
-        "pelican": {
-          "score": 2.18,
-          "confidence": 0.8,
-          "frac": 0.727
-        },
-        "bicycle": {
-          "score": 2.93,
-          "confidence": 0.94,
-          "frac": 0.977
-        },
-        "riding": {
-          "score": 1.92,
-          "confidence": 0.91,
-          "frac": 0.64
-        },
-        "scene": {
-          "score": 2.38,
-          "confidence": 0.62,
-          "frac": 0.793
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 14
-    },
-    {
-      "slug": "k3-raccoon",
-      "total": 77,
-      "dims": {
-        "pelican": {
-          "score": 2.83,
-          "confidence": 0.84,
-          "frac": 0.943
-        },
-        "bicycle": {
           "score": 2.97,
           "confidence": 0.97,
           "frac": 0.99
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 3
+    },
+    {
+      "slug": "opus-4.8",
+      "total": 93,
+      "dims": {
+        "pelican": {
+          "score": 2.76,
+          "confidence": 0.76,
+          "frac": 0.92
+        },
+        "bicycle": {
+          "score": 2.93,
+          "confidence": 0.93,
+          "frac": 0.977
         },
         "riding": {
+          "score": 2.66,
+          "confidence": 0.65,
+          "frac": 0.887
+        },
+        "scene": {
           "score": 2.88,
           "confidence": 0.88,
           "frac": 0.96
-        },
-        "scene": {
-          "score": 0.05,
-          "confidence": 0.95,
-          "frac": 0.017
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 15
+      "jev": "jev-1.14.0",
+      "rank": 4
     },
     {
-      "slug": "sonnet-5.5-tabbit",
-      "total": 77,
+      "slug": "gpt5.6-terra-ultra",
+      "total": 93,
       "dims": {
         "pelican": {
-          "score": 2.5,
-          "confidence": 0.51,
-          "frac": 0.833
+          "score": 2.73,
+          "confidence": 0.74,
+          "frac": 0.91
+        },
+        "bicycle": {
+          "score": 2.97,
+          "confidence": 0.98,
+          "frac": 0.99
+        },
+        "riding": {
+          "score": 2.54,
+          "confidence": 0.54,
+          "frac": 0.847
+        },
+        "scene": {
+          "score": 2.94,
+          "confidence": 0.95,
+          "frac": 0.98
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 5
+    },
+    {
+      "slug": "k3-3d",
+      "total": 91,
+      "dims": {
+        "pelican": {
+          "score": 2.69,
+          "confidence": 0.69,
+          "frac": 0.897
+        },
+        "bicycle": {
+          "score": 2.68,
+          "confidence": 0.68,
+          "frac": 0.893
+        },
+        "riding": {
+          "score": 2.62,
+          "confidence": 0.62,
+          "frac": 0.873
+        },
+        "scene": {
+          "score": 2.95,
+          "confidence": 0.96,
+          "frac": 0.983
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 6
+    },
+    {
+      "slug": "deepseek-4.1-flash-261017",
+      "total": 85,
+      "dims": {
+        "pelican": {
+          "score": 2.1,
+          "confidence": 0.11,
+          "frac": 0.7
+        },
+        "bicycle": {
+          "score": 2.72,
+          "confidence": 0.72,
+          "frac": 0.907
+        },
+        "riding": {
+          "score": 2.59,
+          "confidence": 0.59,
+          "frac": 0.863
+        },
+        "scene": {
+          "score": 2.97,
+          "confidence": 0.99,
+          "frac": 0.99
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 7
+    },
+    {
+      "slug": "gemini-3.8-flash",
+      "total": 81,
+      "dims": {
+        "pelican": {
+          "score": 2.11,
+          "confidence": 0.1,
+          "frac": 0.703
         },
         "bicycle": {
           "score": 2.64,
@@ -449,50 +225,134 @@
           "frac": 0.88
         },
         "riding": {
-          "score": 1.35,
-          "confidence": 0.3,
-          "frac": 0.45
+          "score": 2.23,
+          "confidence": 0.23,
+          "frac": 0.743
         },
         "scene": {
-          "score": 2.85,
-          "confidence": 0.86,
-          "frac": 0.95
+          "score": 2.94,
+          "confidence": 0.93,
+          "frac": 0.98
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 16
+      "jev": "jev-1.14.0",
+      "rank": 8
     },
     {
-      "slug": "gpt6-luna",
-      "total": 74,
+      "slug": "tierflow-pro-router",
+      "total": 81,
       "dims": {
         "pelican": {
-          "score": 2.68,
-          "confidence": 0.68,
-          "frac": 0.893
+          "score": 1.93,
+          "confidence": 0,
+          "frac": 0.643
         },
         "bicycle": {
-          "score": 2.99,
-          "confidence": 0.99,
-          "frac": 0.997
+          "score": 2.6,
+          "confidence": 0.62,
+          "frac": 0.867
         },
         "riding": {
-          "score": 1,
-          "confidence": 0.99,
-          "frac": 0.333
+          "score": 2.5,
+          "confidence": 0.52,
+          "frac": 0.833
         },
         "scene": {
-          "score": 2.06,
-          "confidence": 0.94,
-          "frac": 0.687
+          "score": 2.91,
+          "confidence": 0.93,
+          "frac": 0.97
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 17
+      "jev": "jev-1.14.0",
+      "rank": 9
     },
     {
-      "slug": "k2.8-preview",
-      "total": 72,
+      "slug": "tierflow-pro-router-3d",
+      "total": 80,
+      "dims": {
+        "pelican": {
+          "score": 1.71,
+          "confidence": 0.43,
+          "frac": 0.57
+        },
+        "bicycle": {
+          "score": 2.89,
+          "confidence": 0.9,
+          "frac": 0.963
+        },
+        "riding": {
+          "score": 2.37,
+          "confidence": 0.38,
+          "frac": 0.79
+        },
+        "scene": {
+          "score": 2.84,
+          "confidence": 0.84,
+          "frac": 0.947
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 10
+    },
+    {
+      "slug": "haiku-5.5-tabbit",
+      "total": 78,
+      "dims": {
+        "pelican": {
+          "score": 2.25,
+          "confidence": 0.26,
+          "frac": 0.75
+        },
+        "bicycle": {
+          "score": 2.44,
+          "confidence": 0.45,
+          "frac": 0.813
+        },
+        "riding": {
+          "score": 1.96,
+          "confidence": 0.35,
+          "frac": 0.653
+        },
+        "scene": {
+          "score": 2.86,
+          "confidence": 0.86,
+          "frac": 0.953
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 11
+    },
+    {
+      "slug": "deepseek-4.1-flash-261017-3d",
+      "total": 77,
+      "dims": {
+        "pelican": {
+          "score": 1.65,
+          "confidence": 0.24,
+          "frac": 0.55
+        },
+        "bicycle": {
+          "score": 2.52,
+          "confidence": 0.5,
+          "frac": 0.84
+        },
+        "riding": {
+          "score": 2.43,
+          "confidence": 0.43,
+          "frac": 0.81
+        },
+        "scene": {
+          "score": 2.92,
+          "confidence": 0.92,
+          "frac": 0.973
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 12
+    },
+    {
+      "slug": "sonnet-5.5-tabbit",
+      "total": 75,
       "dims": {
         "pelican": {
           "score": 2.53,
@@ -500,210 +360,70 @@
           "frac": 0.843
         },
         "bicycle": {
-          "score": 2.61,
-          "confidence": 0.61,
-          "frac": 0.87
-        },
-        "riding": {
-          "score": 0.82,
-          "confidence": 0.82,
-          "frac": 0.273
-        },
-        "scene": {
-          "score": 2.72,
-          "confidence": 0.72,
-          "frac": 0.907
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 18
-    },
-    {
-      "slug": "space-bunny",
-      "total": 71,
-      "dims": {
-        "pelican": {
-          "score": 2.19,
-          "confidence": 0.49,
-          "frac": 0.73
-        },
-        "bicycle": {
-          "score": 2.55,
-          "confidence": 0.55,
-          "frac": 0.85
-        },
-        "riding": {
-          "score": 1.13,
-          "confidence": 0,
-          "frac": 0.377
-        },
-        "scene": {
-          "score": 2.79,
-          "confidence": 0.79,
-          "frac": 0.93
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 19
-    },
-    {
-      "slug": "qwen-3.8-max-qoder",
-      "total": 70,
-      "dims": {
-        "pelican": {
           "score": 2.46,
-          "confidence": 0.53,
+          "confidence": 0.45,
           "frac": 0.82
         },
-        "bicycle": {
-          "score": 2.02,
-          "confidence": 0.98,
-          "frac": 0.673
-        },
         "riding": {
-          "score": 2.31,
-          "confidence": 0.64,
-          "frac": 0.77
-        },
-        "scene": {
-          "score": 1.46,
-          "confidence": 0.5,
-          "frac": 0.487
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 20
-    },
-    {
-      "slug": "qwen-3.8-max-tabbit",
-      "total": 69,
-      "dims": {
-        "pelican": {
-          "score": 2.39,
-          "confidence": 0.58,
-          "frac": 0.797
-        },
-        "bicycle": {
-          "score": 2.73,
-          "confidence": 0.72,
-          "frac": 0.91
-        },
-        "riding": {
-          "score": 0.98,
-          "confidence": 0.98,
-          "frac": 0.327
-        },
-        "scene": {
-          "score": 2.12,
-          "confidence": 0.88,
-          "frac": 0.707
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 21
-    },
-    {
-      "slug": "gemini4argon",
-      "total": 68,
-      "dims": {
-        "pelican": {
-          "score": 2.38,
-          "confidence": 0.4,
-          "frac": 0.793
-        },
-        "bicycle": {
-          "score": 2.57,
-          "confidence": 0.56,
-          "frac": 0.857
-        },
-        "riding": {
-          "score": 2.18,
+          "score": 1.27,
           "confidence": 0.18,
-          "frac": 0.727
+          "frac": 0.423
         },
         "scene": {
-          "score": 0.65,
-          "confidence": 0.36,
-          "frac": 0.217
+          "score": 2.78,
+          "confidence": 0.78,
+          "frac": 0.927
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 22
+      "jev": "jev-1.14.0",
+      "rank": 13
     },
     {
-      "slug": "deepseek-4.1-flash",
-      "total": 67,
+      "slug": "sensenova-6.8-flash",
+      "total": 74,
       "dims": {
         "pelican": {
-          "score": 2.45,
-          "confidence": 0.53,
-          "frac": 0.817
+          "score": 2.03,
+          "confidence": 0.7,
+          "frac": 0.677
         },
         "bicycle": {
-          "score": 2.49,
-          "confidence": 0.5,
-          "frac": 0.83
+          "score": 2.78,
+          "confidence": 0.78,
+          "frac": 0.927
         },
         "riding": {
-          "score": 0.97,
-          "confidence": 0.97,
-          "frac": 0.323
+          "score": 1.73,
+          "confidence": 0.73,
+          "frac": 0.577
         },
         "scene": {
-          "score": 2.09,
-          "confidence": 0.9,
-          "frac": 0.697
+          "score": 2.43,
+          "confidence": 0.48,
+          "frac": 0.81
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 23
+      "jev": "jev-1.14.0",
+      "rank": 14
     },
     {
-      "slug": "muse-spark-1.3",
-      "total": 67,
+      "slug": "gpt6-luna",
+      "total": 73,
       "dims": {
         "pelican": {
-          "score": 2.48,
-          "confidence": 0.49,
-          "frac": 0.827
+          "score": 2.62,
+          "confidence": 0.63,
+          "frac": 0.873
         },
         "bicycle": {
-          "score": 2.37,
-          "confidence": 0.37,
-          "frac": 0.79
+          "score": 2.94,
+          "confidence": 0.94,
+          "frac": 0.98
         },
         "riding": {
-          "score": 1,
-          "confidence": 0.99,
-          "frac": 0.333
-        },
-        "scene": {
-          "score": 2.16,
-          "confidence": 0.84,
-          "frac": 0.72
-        }
-      },
-      "jev": "jev-1.13.0",
-      "rank": 24
-    },
-    {
-      "slug": "longcat2.5-preview",
-      "total": 66,
-      "dims": {
-        "pelican": {
-          "score": 1.1,
-          "confidence": 0.81,
-          "frac": 0.367
-        },
-        "bicycle": {
-          "score": 2.81,
-          "confidence": 0.82,
-          "frac": 0.937
-        },
-        "riding": {
-          "score": 2.13,
-          "confidence": 0.67,
-          "frac": 0.71
+          "score": 0.99,
+          "confidence": 0.98,
+          "frac": 0.33
         },
         "scene": {
           "score": 2.13,
@@ -711,22 +431,134 @@
           "frac": 0.71
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 25
+      "jev": "jev-1.14.0",
+      "rank": 15
     },
     {
-      "slug": "k3-crush",
-      "total": 64,
+      "slug": "qwen-3.8-max-qoder",
+      "total": 71,
       "dims": {
         "pelican": {
-          "score": 1.69,
-          "confidence": 0.7,
-          "frac": 0.563
+          "score": 2.41,
+          "confidence": 0.56,
+          "frac": 0.803
         },
         "bicycle": {
+          "score": 2.02,
+          "confidence": 0.97,
+          "frac": 0.673
+        },
+        "riding": {
+          "score": 2.3,
+          "confidence": 0.61,
+          "frac": 0.767
+        },
+        "scene": {
+          "score": 1.62,
+          "confidence": 0.58,
+          "frac": 0.54
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 16
+    },
+    {
+      "slug": "k2.8-preview",
+      "total": 71,
+      "dims": {
+        "pelican": {
+          "score": 2.5,
+          "confidence": 0.5,
+          "frac": 0.833
+        },
+        "bicycle": {
+          "score": 2.51,
+          "confidence": 0.51,
+          "frac": 0.837
+        },
+        "riding": {
+          "score": 0.76,
+          "confidence": 0.76,
+          "frac": 0.253
+        },
+        "scene": {
           "score": 2.86,
           "confidence": 0.86,
           "frac": 0.953
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 17
+    },
+    {
+      "slug": "k3-raccoon",
+      "total": 70,
+      "dims": {
+        "pelican": {
+          "score": 2.37,
+          "confidence": 0.38,
+          "frac": 0.79
+        },
+        "bicycle": {
+          "score": 2.88,
+          "confidence": 0.89,
+          "frac": 0.96
+        },
+        "riding": {
+          "score": 2.64,
+          "confidence": 0.65,
+          "frac": 0.88
+        },
+        "scene": {
+          "score": 0.04,
+          "confidence": 0.96,
+          "frac": 0.013
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 18
+    },
+    {
+      "slug": "qwen-3.8-max-tabbit",
+      "total": 67,
+      "dims": {
+        "pelican": {
+          "score": 2.29,
+          "confidence": 0.6,
+          "frac": 0.763
+        },
+        "bicycle": {
+          "score": 2.6,
+          "confidence": 0.6,
+          "frac": 0.867
+        },
+        "riding": {
+          "score": 0.97,
+          "confidence": 0.97,
+          "frac": 0.323
+        },
+        "scene": {
+          "score": 2.15,
+          "confidence": 0.85,
+          "frac": 0.717
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 19
+    },
+    {
+      "slug": "deepseek-4.1-flash",
+      "total": 67,
+      "dims": {
+        "pelican": {
+          "score": 2.22,
+          "confidence": 0.22,
+          "frac": 0.74
+        },
+        "bicycle": {
+          "score": 2.6,
+          "confidence": 0.59,
+          "frac": 0.867
         },
         "riding": {
           "score": 0.96,
@@ -734,22 +566,162 @@
           "frac": 0.32
         },
         "scene": {
-          "score": 2.28,
-          "confidence": 0.72,
-          "frac": 0.76
+          "score": 2.21,
+          "confidence": 0.79,
+          "frac": 0.737
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 26
+      "jev": "jev-1.14.0",
+      "rank": 20
+    },
+    {
+      "slug": "space-bunny",
+      "total": 67,
+      "dims": {
+        "pelican": {
+          "score": 1.91,
+          "confidence": 0.25,
+          "frac": 0.637
+        },
+        "bicycle": {
+          "score": 2.27,
+          "confidence": 0.26,
+          "frac": 0.757
+        },
+        "riding": {
+          "score": 1.18,
+          "confidence": 0,
+          "frac": 0.393
+        },
+        "scene": {
+          "score": 2.85,
+          "confidence": 0.84,
+          "frac": 0.95
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 21
+    },
+    {
+      "slug": "glm-5.3-flash",
+      "total": 66,
+      "dims": {
+        "pelican": {
+          "score": 1.7,
+          "confidence": 0,
+          "frac": 0.567
+        },
+        "bicycle": {
+          "score": 2.22,
+          "confidence": 0.2,
+          "frac": 0.74
+        },
+        "riding": {
+          "score": 1.75,
+          "confidence": 0,
+          "frac": 0.583
+        },
+        "scene": {
+          "score": 2.46,
+          "confidence": 0.49,
+          "frac": 0.82
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 22
+    },
+    {
+      "slug": "muse-spark-1.3",
+      "total": 66,
+      "dims": {
+        "pelican": {
+          "score": 2.45,
+          "confidence": 0.45,
+          "frac": 0.817
+        },
+        "bicycle": {
+          "score": 2.28,
+          "confidence": 0.3,
+          "frac": 0.76
+        },
+        "riding": {
+          "score": 0.99,
+          "confidence": 0.98,
+          "frac": 0.33
+        },
+        "scene": {
+          "score": 2.19,
+          "confidence": 0.81,
+          "frac": 0.73
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 23
+    },
+    {
+      "slug": "k3-crush",
+      "total": 65,
+      "dims": {
+        "pelican": {
+          "score": 1.81,
+          "confidence": 0.81,
+          "frac": 0.603
+        },
+        "bicycle": {
+          "score": 2.79,
+          "confidence": 0.8,
+          "frac": 0.93
+        },
+        "riding": {
+          "score": 0.94,
+          "confidence": 0.94,
+          "frac": 0.313
+        },
+        "scene": {
+          "score": 2.34,
+          "confidence": 0.65,
+          "frac": 0.78
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 24
+    },
+    {
+      "slug": "longcat2.5-preview",
+      "total": 64,
+      "dims": {
+        "pelican": {
+          "score": 1.14,
+          "confidence": 0.76,
+          "frac": 0.38
+        },
+        "bicycle": {
+          "score": 2.56,
+          "confidence": 0.55,
+          "frac": 0.853
+        },
+        "riding": {
+          "score": 2.08,
+          "confidence": 0.51,
+          "frac": 0.693
+        },
+        "scene": {
+          "score": 2.1,
+          "confidence": 0.89,
+          "frac": 0.7
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 25
     },
     {
       "slug": "mimo-2.6-pro",
-      "total": 62,
+      "total": 59,
       "dims": {
         "pelican": {
-          "score": 2.58,
-          "confidence": 0.58,
-          "frac": 0.86
+          "score": 2.44,
+          "confidence": 0.44,
+          "frac": 0.813
         },
         "bicycle": {
           "score": 0,
@@ -757,9 +729,65 @@
           "frac": 0
         },
         "riding": {
+          "score": 1.84,
+          "confidence": 0.26,
+          "frac": 0.613
+        },
+        "scene": {
+          "score": 2.95,
+          "confidence": 0.96,
+          "frac": 0.983
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 26
+    },
+    {
+      "slug": "gemini4argon",
+      "total": 59,
+      "dims": {
+        "pelican": {
           "score": 1.97,
-          "confidence": 0.56,
+          "confidence": 0,
           "frac": 0.657
+        },
+        "bicycle": {
+          "score": 2.24,
+          "confidence": 0.25,
+          "frac": 0.747
+        },
+        "riding": {
+          "score": 1.78,
+          "confidence": 0,
+          "frac": 0.593
+        },
+        "scene": {
+          "score": 0.8,
+          "confidence": 0.19,
+          "frac": 0.267
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 27
+    },
+    {
+      "slug": "minimax-m4-3d",
+      "total": 48,
+      "dims": {
+        "pelican": {
+          "score": 2.27,
+          "confidence": 0.25,
+          "frac": 0.757
+        },
+        "bicycle": {
+          "score": 0,
+          "confidence": 1,
+          "frac": 0
+        },
+        "riding": {
+          "score": 0.62,
+          "confidence": 0.5,
+          "frac": 0.207
         },
         "scene": {
           "score": 2.99,
@@ -767,73 +795,73 @@
           "frac": 0.997
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 27
-    },
-    {
-      "slug": "gemma4",
-      "total": 45,
-      "dims": {
-        "pelican": {
-          "score": 1.66,
-          "confidence": 0.47,
-          "frac": 0.553
-        },
-        "bicycle": {
-          "score": 1,
-          "confidence": 1,
-          "frac": 0.333
-        },
-        "riding": {
-          "score": 0.83,
-          "confidence": 0.83,
-          "frac": 0.277
-        },
-        "scene": {
-          "score": 1.99,
-          "confidence": 0.99,
-          "frac": 0.663
-        }
-      },
-      "jev": "jev-1.13.0",
+      "jev": "jev-1.14.0",
       "rank": 28
     },
     {
-      "slug": "solar-mini-4",
-      "total": 45,
+      "slug": "gemma4",
+      "total": 44,
       "dims": {
         "pelican": {
+          "score": 1.69,
+          "confidence": 0.48,
+          "frac": 0.563
+        },
+        "bicycle": {
           "score": 1,
           "confidence": 1,
           "frac": 0.333
         },
-        "bicycle": {
-          "score": 1.9,
-          "confidence": 0.86,
-          "frac": 0.633
-        },
         "riding": {
-          "score": 0.44,
-          "confidence": 0.56,
-          "frac": 0.147
+          "score": 0.68,
+          "confidence": 0.68,
+          "frac": 0.227
         },
         "scene": {
-          "score": 2.28,
-          "confidence": 0.71,
-          "frac": 0.76
+          "score": 1.97,
+          "confidence": 0.97,
+          "frac": 0.657
         }
       },
-      "jev": "jev-1.13.0",
+      "jev": "jev-1.14.0",
       "rank": 29
     },
     {
-      "slug": "glm-5.3-3d",
-      "total": 30,
+      "slug": "solar-mini-4",
+      "total": 42,
       "dims": {
         "pelican": {
-          "score": 0.62,
-          "confidence": 0.59,
-          "frac": 0.207
+          "score": 1,
+          "confidence": 1,
+          "frac": 0.333
+        },
+        "bicycle": {
+          "score": 1.72,
+          "confidence": 0.7,
+          "frac": 0.573
+        },
+        "riding": {
+          "score": 0.31,
+          "confidence": 0.7,
+          "frac": 0.103
+        },
+        "scene": {
+          "score": 2.27,
+          "confidence": 0.73,
+          "frac": 0.757
+        }
+      },
+      "jev": "jev-1.14.0",
+      "rank": 30
+    },
+    {
+      "slug": "glm-5.3-3d",
+      "total": 31,
+      "dims": {
+        "pelican": {
+          "score": 0.75,
+          "confidence": 0.71,
+          "frac": 0.25
         },
         "bicycle": {
           "score": 1,
@@ -841,18 +869,18 @@
           "frac": 0.333
         },
         "riding": {
-          "score": 0.22,
-          "confidence": 0.79,
-          "frac": 0.073
+          "score": 0.17,
+          "confidence": 0.84,
+          "frac": 0.057
         },
         "scene": {
-          "score": 2.01,
-          "confidence": 0.99,
-          "frac": 0.67
+          "score": 2.03,
+          "confidence": 0.97,
+          "frac": 0.677
         }
       },
-      "jev": "jev-1.13.0",
-      "rank": 30
+      "jev": "jev-1.14.0",
+      "rank": 31
     }
   ]
 }
