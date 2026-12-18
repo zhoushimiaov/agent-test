@@ -10,3 +10,6 @@
 # 系统杂物
 .DS_Store
 Thumbs.db
+
+# Wrangler 本地缓存 / 状态
+.wrangler/
