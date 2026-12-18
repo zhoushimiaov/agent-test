@@ -92,6 +92,7 @@ const pelicanVersions = [
   ["deepseek-4.1-flash-261017-3d", "DeepSeek V4.1 Flash 261017", "Three.js 3D"],
   ["opus-5.5", "Claude Opus 5.5", "SVG + SMIL 动画"],
   ["minimax-m4-3d", "MiniMax M4", "Three.js 3D · 摩托版"],
+  ["gemini-4-carbon", "Gemini 4 Carbon", "Three.js 3D · 鹈鹕破风记"],
 ].map(([slug, name, sub]) => ({ slug, name, sub }));
 
 // Categories in hub order. `cover` = thumbnail (if versions exist); else emoji.
