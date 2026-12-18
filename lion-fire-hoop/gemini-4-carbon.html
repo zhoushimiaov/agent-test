@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雄狮跃火圈</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070508;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let vw = 1280;
+  let vh = 720;
+  let dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    vw = Math.max(window.innerWidth || 1280, 320);
+    vh = Math.max(window.innerHeight || 720, 240);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const smootherstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * t * (t * (t * 6 - 15) + 10);
+  };
+
+  function hash1(n) {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  }
+  function noise1D(x) {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    return lerp(hash1(i), hash1(i + 1), u);
+  }
+  function fbm(x) {
+    return (
+      0.55 * noise1D(x) +
+      0.30 * noise1D(x * 2.07 + 17.3) +
+      0.15 * noise1D(x * 4.13 + 43.1)
+    );
+  }
+
+  // World space: Y = 0 is arena floor, +Y is UP, +X is RIGHT
+  const RING_X = 0;
+  const RING_RADIUS = 134;
+  const RING_BOTTOM_Y = 108;
+  const RING_CENTER_Y = RING_BOTTOM_Y + RING_RADIUS; // 242
+  const YAW = 0.27; // 3D horizontal viewing angle into the hoop
+  const SIN_YAW = Math.sin(YAW);
+  const COS_YAW = Math.cos(YAW);
+
+  function project3D(x, y, z) {
+    return {
+      x: x * COS_YAW + z * SIN_YAW,
+      y: y + z * 0.032
+    };
+  }
+
+  // Pre-seeded organic flame anchors around the hoop (irregular spacing avoids gear/sawtooth artifacts)
+  const FLAME_ANCHORS = [];
+  for (let i = 0; i < 88; i++) {
+    const basePhi = (i / 88) * TAU - Math.PI;
+    const jitter = (hash1(i * 9.7) - 0.5) * 0.065;
+    const phi = basePhi + jitter;
+    FLAME_ANCHORS.push({
+      phi,
+      front: Math.cos(phi) >= 0,
+      seed: hash1(i * 13.3) * 100,
+      scaleH: 0.68 + hash1(i * 4.9) * 0.78,
+      scaleW: 0.75 + hash1(i * 7.1) * 0.65,
+      speed: 5.8 + hash1(i * 3.3) * 4.8
+    });
+  }
+
+  // Ambient dust motes in spotlight cones
+  const motes = [];
+  for (let i = 0; i < 75; i++) {
+    motes.push({
+      x: (Math.random() - 0.5) * 1800,
+      y: Math.random() * 560 + 15,
+      r: Math.random() * 1.8 + 0.6,
+      vx: (Math.random() - 0.35) * 18,
+      vy: Math.random() * 14 + 4,
+      alpha: Math.random() * 0.42 + 0.12,
+      phase: Math.random() * TAU
+    });
+  }
+
+  // Warm background out-of-focus circus/arena bokeh lights
+  const BOKEH_LIGHTS = [];
+  for (let i = 0; i < 26; i++) {
+    BOKEH_LIGHTS.push({
+      x: -1100 + i * 92 + (hash1(i * 3) - 0.5) * 45,
+      y: 250 + hash1(i * 7 + 2) * 230,
+      r: 8 + hash1(i * 11) * 20,
+      warmth: hash1(i * 13),
+      alpha: 0.038 + hash1(i * 17) * 0.07
+    });
+  }
+
+  // Arena dirt texture marks (1:1 world tracking)
+  const GROUND_MARKS = [];
+  for (let i = 0; i < 95; i++) {
+    GROUND_MARKS.push({
+      x: -1250 + hash1(i * 5.1) * 2500,
+      zOffset: (hash1(i * 8.3) - 0.35) * 115,
+      w: 8 + hash1(i * 2.7) * 26,
+      h: 1.8 + hash1(i * 9.9) * 4.0,
+      shade: hash1(i * 4.4)
+    });
+  }
+
+  const sparks = [];
+  const dustPuffs = [];
+  const flameWisps = [];
+
+  function spawnSpark(wx, wy, vx, vy, life, size, hot) {
+    if (sparks.length > 380) return;
+    sparks.push({
+      x: wx,
+      y: wy,
+      px: wx,
+      py: wy,
+      vx,
+      vy,
+      life,
+      maxLife: life,
+      size,
+      hot,
+      seed: Math.random() * 100
+    });
+  }
+
+  function spawnDust(wx, wy, vx, vy, radius, alpha) {
+    if (dustPuffs.length > 170) return;
+    dustPuffs.push({
+      x: wx,
+      y: wy,
+      vx,
+      vy,
+      r: radius,
+      grow: 24 + Math.random() * 34,
+      life: 0,
+      maxLife: 0.65 + Math.random() * 0.55,
+      alpha
+    });
+  }
+
+  function spawnFlameWisp(angle, windPush) {
+    if (flameWisps.length > 240) return;
+    const z = RING_RADIUS * Math.cos(angle);
+    const y = RING_CENTER_Y + RING_RADIUS * Math.sin(angle);
+    const p = project3D(RING_X, y, z);
+    const radialOutX = SIN_YAW * Math.cos(angle);
+    const radialOutY = Math.sin(angle);
+    flameWisps.push({
+      x: p.x + (Math.random() - 0.5) * 7,
+      y: p.y + (Math.random() - 0.5) * 7,
+      vx: radialOutX * (12 + Math.random() * 16) + windPush * (58 + Math.random() * 82),
+      vy: 68 + Math.random() * 98 + Math.max(0, radialOutY) * 30,
+      r: 9 + Math.random() * 15,
+      life: 0,
+      maxLife: 0.32 + Math.random() * 0.28,
+      front: z >= 0,
+      seed: Math.random() * 50
+    });
+  }
+
+  function prewarmFire() {
+    for (let s = 0; s < 36; s++) {
+      for (let k = 0; k < 5; k++) {
+        spawnFlameWisp(Math.random() * TAU, 0);
+      }
+      const a = Math.random() * TAU;
+      const p = project3D(0, RING_CENTER_Y + RING_RADIUS * Math.sin(a), RING_RADIUS * Math.cos(a));
+      spawnSpark(
+        p.x,
+        p.y,
+        (Math.random() - 0.4) * 55,
+        40 + Math.random() * 95,
+        0.5 + Math.random() * 0.7,
+        1.3 + Math.random() * 1.9,
+        Math.random()
+      );
+      updateParticles(0.03, 0.03, 0, -999);
+    }
+  }
+
+  function updateParticles(dt, simDt, windBurst, lionX) {
+    for (let i = flameWisps.length - 1; i >= 0; i--) {
+      const w = flameWisps[i];
+      w.life += simDt;
+      if (w.life >= w.maxLife) {
+        flameWisps.splice(i, 1);
+        continue;
+      }
+      const turb = (fbm(w.seed + w.life * 7.5) - 0.5) * 140;
+      w.vx += (windBurst * 125 + turb * 0.35) * simDt;
+      w.vy += 58 * simDt;
+      w.x += w.vx * simDt;
+      w.y += w.vy * simDt;
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.life -= simDt;
+      if (sp.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      sp.px = sp.x;
+      sp.py = sp.y;
+      const curlX = (fbm(sp.seed + sp.life * 6.0) - 0.48) * 185;
+      const curlY = (fbm(sp.seed + 31.7 + sp.life * 6.0) - 0.42) * 150;
+      sp.vx += (curlX + windBurst * 100) * simDt;
+      sp.vy += (curlY - 38) * simDt;
+      sp.vx *= Math.pow(0.92, simDt * 60);
+      sp.x += sp.vx * simDt;
+      sp.y += sp.vy * simDt;
+      if (sp.y < 2) {
+        sp.y = 2;
+        sp.vy = Math.abs(sp.vy) * 0.35;
+        sp.vx *= 0.7;
+      }
+    }
+
+    for (let i = dustPuffs.length - 1; i >= 0; i--) {
+      const d = dustPuffs[i];
+      d.life += dt;
+      if (d.life >= d.maxLife) {
+        dustPuffs.splice(i, 1);
+        continue;
+      }
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vx *= Math.pow(0.95, dt * 60);
+      d.vy *= Math.pow(0.96, dt * 60);
+      d.r += d.grow * dt;
+    }
+
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      m.x += (m.vx + (Math.abs(lionX - m.x) < 180 ? windBurst * 35 : 0)) * dt;
+      m.y += m.vy * dt;
+      if (m.y > 580) {
+        m.y = 10;
+        m.x = (Math.random() - 0.5) * 1800;
+      }
+      if (m.x > 950) m.x = -950;
+      if (m.x < -950) m.x = 950;
+    }
+  }
+
+  // ============================================================================
+  // BIOMECHANICAL LION KINEMATICS & ANIMATION TIMELINE
+  // ============================================================================
+  const BASE_CYCLE_SECONDS = 6.5;
+  let cycleU = 0.03; // Open right on the dramatic upward leap into the blazing hoop!
+  let globalTime = 0;
+  let prevU = cycleU;
+
+  let maneLagAngle = 0.04;
+  let maneVel = 0;
+  let shakeAmp = 0;
+  let lastDustStamp = -1;
+
+  function getTimeScale(u) {
+    // Dramatic slow-motion bullet-time right as the lion pierces the blazing ring plane
+    const apexBell = Math.exp(-Math.pow((u - 0.525) / 0.052, 2));
+    const coilDip = Math.exp(-Math.pow((u - 0.375) / 0.028, 2));
+    const snapBoost = Math.exp(-Math.pow((u - 0.425) / 0.022, 2));
+    return 1.0 - 0.54 * apexBell - 0.12 * coilDip + 0.16 * snapBoost;
+  }
+
+  function flightArcY(x) {
+    if (x <= 0) {
+      const n = x / 195;
+      return 240 - 136 * n * n;
+    }
+    const n = x / 205;
+    return 240 - 146 * n * n;
+  }
+
+  function flightArcSlope(x) {
+    if (x <= 0) {
+      return (-2 * 136 * x) / (195 * 195);
+    }
+    return (-2 * 146 * x) / (205 * 205);
+  }
+
+  function solveIK2Bone(ax, ay, bx, by, L1, L2, bendDir) {
+    let dx = bx - ax;
+    let dy = by - ay;
+    let dist = Math.hypot(dx, dy);
+    const minD = Math.abs(L1 - L2) + 2;
+    const maxD = L1 + L2 - 0.5;
+    if (dist < minD) dist = minD;
+    if (dist > maxD) {
+      const s = maxD / (dist || 1);
+      dx *= s;
+      dy *= s;
+      bx = ax + dx;
+      by = ay + dy;
+      dist = maxD;
+    }
+    const cosA = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1);
+    const angleBase = Math.atan2(dy, dx);
+    const angleOffset = Math.acos(cosA) * bendDir;
+    const jointAngle = angleBase + angleOffset;
+    return {
+      jx: ax + Math.cos(jointAngle) * L1,
+      jy: ay + Math.sin(jointAngle) * L1,
+      ex: bx,
+      ey: by
+    };
+  }
+
+  function computeLionPose(u) {
+    let cmX = -820;
+    let cmY = 80;
+    let pitch = 0;
+    let spineFlex = 0;
+    let jawOpen = 0.08;
+
+    if (u < 0.33) {
+      const p = u / 0.33;
+      cmX = lerp(-840, -235, p);
+      const stridePhase = p * 2.25 * TAU;
+      cmY = 82 + Math.sin(stridePhase) * 11;
+      pitch = Math.cos(stridePhase) * 0.11;
+      spineFlex = -Math.sin(stridePhase + 0.5) * 15;
+      jawOpen = 0.12 + 0.08 * Math.max(0, Math.sin(stridePhase));
+    } else if (u < 0.40) {
+      const p = smootherstep(0.33, 0.40, u);
+      cmX = lerp(-235, -192, p);
+      cmY = lerp(80, 67, Math.sin(p * Math.PI * 0.85));
+      pitch = lerp(0.04, 0.34, p);
+      spineFlex = lerp(-6, 17, p);
+      jawOpen = lerp(0.14, 0.42, p);
+    } else if (u < 0.455) {
+      const p = smoothstep(0.40, 0.455, u);
+      cmX = lerp(-192, -132, p);
+      const arcY = flightArcY(cmX);
+      cmY = lerp(70, arcY, smootherstep(0, 1, p));
+      const slopeAngle = Math.atan(flightArcSlope(cmX));
+      pitch = lerp(0.36, slopeAngle + 0.06, p);
+      spineFlex = lerp(17, -9, p);
+      jawOpen = lerp(0.42, 0.72, p);
+    } else if (u < 0.615) {
+      const p = (u - 0.455) / (0.615 - 0.455);
+      cmX = lerp(-132, 162, p);
+      cmY = flightArcY(cmX);
+      pitch = Math.atan(flightArcSlope(cmX));
+      const apexCurve = Math.sin(p * Math.PI);
+      spineFlex = 14 * apexCurve;
+      jawOpen = 0.68 * Math.sin(clamp((p + 0.15) * 1.15, 0, 1) * Math.PI) + 0.12;
+    } else if (u < 0.715) {
+      const p = (u - 0.615) / (0.715 - 0.615);
+      cmX = lerp(162, 275, p);
+      const dip = Math.sin(p * Math.PI) * 20;
+      cmY = lerp(flightArcY(162), 82, smoothstep(0, 0.68, p)) - dip * (1 - p * 0.35);
+      pitch = lerp(Math.atan(flightArcSlope(162)), -0.22, smoothstep(0, 0.38, p));
+      pitch = lerp(pitch, 0.08, smoothstep(0.38, 1.0, p));
+      spineFlex = lerp(8, 19, smoothstep(0, 0.5, p));
+      spineFlex = lerp(spineFlex, -8, smoothstep(0.5, 1.0, p));
+      jawOpen = lerp(0.25, 0.12, p);
+    } else {
+      const p = (u - 0.715) / (1.0 - 0.715);
+      cmX = lerp(275, 1080, p);
+      const stridePhase = p * 2.8 * TAU + 0.4;
+      cmY = 82 + Math.sin(stridePhase) * 11;
+      pitch = Math.cos(stridePhase) * 0.11;
+      spineFlex = -Math.sin(stridePhase + 0.5) * 15;
+      jawOpen = 0.14;
+    }
+
+    let bodyHalfLen = 63;
+    if (u >= 0.33 && u < 0.40) {
+      bodyHalfLen = lerp(63, 52, Math.sin(((u - 0.33) / 0.07) * Math.PI));
+    } else if (u >= 0.42 && u < 0.62) {
+      bodyHalfLen = lerp(63, 73, Math.sin(((u - 0.42) / 0.20) * Math.PI));
+    }
+
+    const airBlend = smoothstep(0.43, 0.48, u) * (1 - smoothstep(0.59, 0.64, u));
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+    const nx = -sinP;
+    const ny = cosP;
+
+    function spinePoint(sNorm, archScale) {
+      const localX = sNorm * bodyHalfLen;
+      const arch = (1 - sNorm * sNorm) * spineFlex * archScale;
+      let wx = cmX + cosP * localX + nx * arch;
+      let wy = cmY + sinP * localX + ny * arch;
+      if (airBlend > 0.001) {
+        const arcTargetY = flightArcY(wx) + arch * 0.35;
+        wy = lerp(wy, arcTargetY, airBlend * 0.78);
+      }
+      return { x: wx, y: wy };
+    }
+
+    const hip = spinePoint(-0.92, 0.9);
+    const waist = spinePoint(-0.35, 1.0);
+    const midRib = spinePoint(0.22, 1.0);
+    const shoulder = spinePoint(0.88, 0.85);
+
+    const spineDirAngle = Math.atan2(shoulder.y - hip.y, shoulder.x - hip.x);
+    let headAngle = spineDirAngle * 0.58;
+    if (u >= 0.32 && u < 0.52) {
+      const lookToRing = Math.atan2(RING_CENTER_Y - (shoulder.y + 24), RING_X + 38 - shoulder.x);
+      const lookBlend = smoothstep(0.32, 0.38, u) * (1 - smoothstep(0.47, 0.52, u));
+      headAngle = lerp(headAngle, clamp(lookToRing * 0.58, -0.32, 0.42), lookBlend);
+    }
+
+    const neck = {
+      x: shoulder.x + Math.cos(spineDirAngle + 0.15) * 23,
+      y: shoulder.y + Math.sin(spineDirAngle + 0.15) * 23
+    };
+    const head = {
+      x: neck.x + Math.cos(headAngle + 0.04) * 22,
+      y: neck.y + Math.sin(headAngle + 0.04) * 22
+    };
+
+    const foreNear = computeForePawTarget(u, shoulder, 0.0);
+    const foreFar = computeForePawTarget(u, shoulder, 0.13);
+    const hindNear = computeHindPawTarget(u, hip, 0.0);
+    const hindFar = computeHindPawTarget(u, hip, 0.11);
+
+    const foreLegNear = solveForelimb(shoulder.x + 4, shoulder.y - 8, foreNear.x, foreNear.y, foreNear.pawAngle);
+    const foreLegFar = solveForelimb(shoulder.x - 4, shoulder.y - 6, foreFar.x, foreFar.y, foreFar.pawAngle);
+    const hindLegNear = solveHindlimb(hip.x + 2, hip.y - 5, hindNear.x, hindNear.y, hindNear.hockLift, hindNear.pawAngle);
+    const hindLegFar = solveHindlimb(hip.x - 5, hip.y - 3, hindFar.x, hindFar.y, hindFar.hockLift, hindFar.pawAngle);
+
+    const tail = [];
+    const tailLenSeg = 13.5;
+    let tx = hip.x - Math.cos(spineDirAngle) * 12;
+    let ty = hip.y - Math.sin(spineDirAngle) * 8 + 6;
+    tail.push({ x: tx, y: ty });
+    const baseTailAngle =
+      Math.PI +
+      spineDirAngle * 0.52 -
+      0.26 +
+      (u >= 0.40 && u < 0.62 ? 0.25 * Math.sin(((u - 0.40) / 0.22) * Math.PI) : 0) +
+      (u >= 0.62 && u < 0.73 ? -0.42 * Math.sin(((u - 0.62) / 0.11) * Math.PI) : 0);
+
+    for (let i = 1; i <= 8; i++) {
+      const frac = i / 8;
+      const whip =
+        Math.sin(globalTime * 8.5 - i * 0.58) * (0.13 + 0.15 * frac) +
+        frac * frac * 0.65;
+      const ang = baseTailAngle - whip * 0.7;
+      tx += Math.cos(ang) * tailLenSeg;
+      ty += Math.sin(ang) * tailLenSeg;
+      ty = Math.max(ty, 10);
+      tail.push({ x: tx, y: ty });
+    }
+
+    return {
+      u,
+      cmX,
+      cmY,
+      pitch,
+      spineDirAngle,
+      headAngle,
+      jawOpen,
+      hip,
+      waist,
+      midRib,
+      shoulder,
+      neck,
+      head,
+      foreLegNear,
+      foreLegFar,
+      hindLegNear,
+      hindLegFar,
+      tail,
+      foreNearGrounded: foreNear.grounded,
+      hindNearGrounded: hindNear.grounded
+    };
+  }
+
+  function computeForePawTarget(u, shoulder, phaseLag) {
+    function gallopFore(strideT) {
+      const ph = ((strideT - phaseLag) % 1 + 1) % 1;
+      if (ph < 0.42) {
+        const s = ph / 0.42;
+        return {
+          x: shoulder.x + lerp(44, -46, s),
+          y: 3,
+          pawAngle: lerp(-0.1, 0.22, s),
+          grounded: true
+        };
+      }
+      const s = (ph - 0.42) / 0.58;
+      const lift = Math.sin(s * Math.PI);
+      const fold = Math.sin(s * Math.PI * 0.85);
+      return {
+        x: shoulder.x + lerp(-46, 48, smootherstep(0, 1, s)),
+        y: 3 + lift * 42,
+        pawAngle: -0.6 * fold,
+        grounded: false
+      };
+    }
+
+    if (u < 0.33) return gallopFore((u / 0.33) * 2.25);
+    if (u < 0.40) {
+      const p = smoothstep(0.33, 0.40, u - phaseLag * 0.04);
+      return {
+        x: shoulder.x + lerp(20, 32, p),
+        y: lerp(4, 44, p),
+        pawAngle: lerp(0, -0.65, p),
+        grounded: p < 0.18
+      };
+    }
+    if (u < 0.615) {
+      const p = clamp((u - 0.40 - phaseLag * 0.03) / (0.615 - 0.40), 0, 1);
+      const reachAngle = lerp(0.16, -0.82, smoothstep(0.28, 1.0, p));
+      const reachDist = lerp(58, 86, Math.sin(Math.min(1, p * 1.25) * Math.PI * 0.5));
+      const wristTuck = (1 - smoothstep(0.35, 0.78, p)) * -0.48;
+      return {
+        x: shoulder.x + Math.cos(reachAngle) * reachDist + (phaseLag > 0 ? -12 : 4),
+        y: Math.max(4, shoulder.y + Math.sin(reachAngle) * reachDist - 12),
+        pawAngle: wristTuck,
+        grounded: false
+      };
+    }
+    if (u < 0.715) {
+      const p = clamp((u - 0.615 - phaseLag * 0.08) / (0.715 - 0.615), 0, 1);
+      const landAnchorX = phaseLag > 0 ? 216 : 238;
+      if (p < 0.68) {
+        return { x: landAnchorX, y: 3, pawAngle: 0.04, grounded: true };
+      }
+      const liftP = (p - 0.68) / 0.32;
+      return {
+        x: lerp(landAnchorX, shoulder.x + 25, liftP),
+        y: 3 + Math.sin(liftP * Math.PI * 0.5) * 32,
+        pawAngle: -0.42 * liftP,
+        grounded: false
+      };
+    }
+    const outT = ((u - 0.715) / (1.0 - 0.715)) * 2.8 + 0.42;
+    return gallopFore(outT);
+  }
+
+  function computeHindPawTarget(u, hip, phaseLag) {
+    function gallopHind(strideT) {
+      const ph = ((strideT + 0.50 - phaseLag) % 1 + 1) % 1;
+      if (ph < 0.40) {
+        const s = ph / 0.40;
+        return {
+          x: hip.x + lerp(36, -54, s),
+          y: 3,
+          hockLift: 28,
+          pawAngle: lerp(-0.05, 0.32, s),
+          grounded: true
+        };
+      }
+      const s = (ph - 0.40) / 0.60;
+      const lift = Math.sin(s * Math.PI);
+      return {
+        x: hip.x + lerp(-52, 34, smootherstep(0, 1, s)),
+        y: 3 + lift * 24,
+        hockLift: 23 + lift * 5,
+        pawAngle: -0.38 * lift,
+        grounded: false
+      };
+    }
+
+    if (u < 0.33) return gallopHind((u / 0.33) * 2.25);
+    if (u < 0.448) {
+      const anchorX = phaseLag > 0 ? -224 : -208;
+      const planted = u >= 0.345;
+      const p = smoothstep(0.33, 0.36, u);
+      return {
+        x: lerp(hip.x + 15, anchorX, p),
+        y: 3,
+        hockLift: lerp(26, 20, smoothstep(0.35, 0.40, u)),
+        pawAngle: u > 0.41 ? lerp(0.05, 0.52, (u - 0.41) / 0.038) : 0.0,
+        grounded: planted
+      };
+    }
+    if (u < 0.65) {
+      const p = clamp((u - 0.448 - phaseLag * 0.025) / (0.65 - 0.448), 0, 1);
+      const streamAngle = lerp(-2.78, -1.05, smootherstep(0.48, 1.0, p));
+      const extDist = lerp(92, 74, smoothstep(0.5, 1.0, p));
+      return {
+        x: hip.x + Math.cos(streamAngle) * extDist + (phaseLag > 0 ? -10 : 4),
+        y: Math.max(4, hip.y + Math.sin(streamAngle) * extDist),
+        hockLift: 26,
+        pawAngle: lerp(0.62, -0.22, smoothstep(0.4, 0.95, p)),
+        grounded: false
+      };
+    }
+    if (u < 0.735) {
+      const p = clamp((u - 0.65 - phaseLag * 0.05) / (0.735 - 0.65), 0, 1);
+      const hindAnchorX = phaseLag > 0 ? 254 : 272;
+      return {
+        x: hindAnchorX,
+        y: 3,
+        hockLift: 26,
+        pawAngle: lerp(0.0, 0.25, p),
+        grounded: true
+      };
+    }
+    const outT = ((u - 0.715) / (1.0 - 0.715)) * 2.8 + 0.42;
+    return gallopHind(outT);
+  }
+
+  function solveForelimb(sx, sy, px, py, pawAngle) {
+    const wristX = px - Math.cos(pawAngle) * 11;
+    const wristY = Math.max(6, py - Math.sin(pawAngle) * 11 + 4);
+    const ik = solveIK2Bone(sx, sy, wristX, wristY, 44, 44, -1);
+    return {
+      sx,
+      sy,
+      ex: ik.jx,
+      ey: ik.jy,
+      wx: ik.ex,
+      wy: ik.ey,
+      px,
+      py,
+      pawAngle
+    };
+  }
+
+  function solveHindlimb(hx, hy, px, py, hockLift, pawAngle) {
+    const dx = px - hx;
+    const dy = py - hy;
+    const legStretch = clamp(Math.hypot(dx, dy) / 98, 0, 1);
+    const hockBackOffset = lerp(-21, -10, legStretch);
+    const hockUpOffset = lerp(hockLift, 14, legStretch * 0.65);
+    let ankX = px + hockBackOffset;
+    let ankY = Math.max(14, Math.min(hy - 22, py + hockUpOffset));
+
+    if (px > hx - 5) {
+      ankX = Math.min(ankX, hx + 12);
+    }
+
+    if (py > 45 && px < hx - 35) {
+      const blend = smoothstep(45, 95, py);
+      const inlineX = lerp(px, hx, 0.28) - 5;
+      const inlineY = lerp(py, hy, 0.28) + 6;
+      ankX = lerp(ankX, inlineX, blend);
+      ankY = lerp(ankY, inlineY, blend);
+    }
+
+    const ik = solveIK2Bone(hx, hy, ankX, ankY, 42, 43, +1);
+    return {
+      hx,
+      hy,
+      kx: ik.jx,
+      ky: ik.jy,
+      ax: ik.ex,
+      ay: ik.ey,
+      px,
+      py,
+      pawAngle
+    };
+  }
+
+  // ============================================================================
+  // CINEMATIC CAMERA
+  // ============================================================================
+  let camX = -250;
+  let camY = 170;
+  let camZoom = 1.0;
+
+  function updateCamera(pose, dt) {
+    const u = pose.u;
+    let targetX;
+    let targetY;
+    let targetZoom;
+
+    if (u < 0.84) {
+      const ringMagnet = Math.exp(-Math.pow((u - 0.51) / 0.18, 2));
+      const trackedX = clamp(pose.cmX * 0.58 + 30, -290, 260);
+      targetX = lerp(trackedX, 10, ringMagnet * 0.56);
+      targetY = lerp(168, 208, smoothstep(0.38, 0.53, u) * (1 - smoothstep(0.56, 0.70, u)));
+      targetZoom = 1.0 + 0.11 * Math.exp(-Math.pow((u - 0.53) / 0.085, 2));
+    } else {
+      const panBack = smootherstep(0.84, 1.0, u);
+      targetX = lerp(260, -275, panBack);
+      targetY = 168;
+      targetZoom = 1.0;
+    }
+
+    const smooth = 1 - Math.exp(-dt * (u > 0.84 ? 5.5 : 7.0));
+    camX = lerp(camX, targetX, smooth);
+    camY = lerp(camY, targetY, smooth);
+    camZoom = lerp(camZoom, targetZoom, smooth);
+    shakeAmp *= Math.pow(0.84, dt * 60);
+  }
+
+  // ============================================================================
+  // RENDERING: STAGE, ORGANIC FIRE RING, MUSCULAR LION, SPARKS & BLOOM
+  // ============================================================================
+  function getFireIllum(wx, wy) {
+    const dx = RING_X - wx;
+    const dy = RING_CENTER_Y - wy;
+    const d = Math.hypot(dx, dy);
+    const flicker = 0.92 + 0.08 * Math.sin(globalTime * 23.0) * Math.cos(globalTime * 13.7);
+    const strength = clamp(1.22 / (1 + Math.pow(d / 225, 1.85)), 0, 1) * flicker;
+    return {
+      strength,
+      ang: Math.atan2(dy, dx)
+    };
+  }
+
+  function toScreen(wx, wy, scale, centerScreenX, groundScreenY) {
+    return {
+      x: centerScreenX + (wx - camX) * scale,
+      y: groundScreenY - wy * scale
+    };
+  }
+
+  function drawArenaBackground(scale, groundScreenY, centerScreenX) {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, groundScreenY);
+    skyGrad.addColorStop(0, '#050408');
+    skyGrad.addColorStop(0.45, '#0c0812');
+    skyGrad.addColorStop(0.82, '#1b0e13');
+    skyGrad.addColorStop(1, '#281410');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, vw, groundScreenY + 2);
+
+    // Subtle circus grand-tent ribs with parallax
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 190, 130, 0.032)';
+    ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+    const parallaxX = centerScreenX - camX * scale * 0.28;
+    for (let i = -5; i <= 5; i++) {
+      const px = parallaxX + i * 240 * scale;
+      ctx.beginPath();
+      ctx.moveTo(px, groundScreenY);
+      ctx.quadraticCurveTo(px * 0.7 + parallaxX * 0.3, groundScreenY - 430 * scale, parallaxX, -40 * scale);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Warm background bokeh lanterns & dual theatrical spotlights
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < BOKEH_LIGHTS.length; i++) {
+      const b = BOKEH_LIGHTS[i];
+      const bx = centerScreenX + (b.x - camX * 0.35) * scale;
+      const by = groundScreenY - b.y * scale;
+      if (bx < -80 || bx > vw + 80) continue;
+      const br = b.r * scale;
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+      const col = b.warmth > 0.4 ? `rgba(255, 165, 75, ${b.alpha})` : `rgba(255, 110, 55, ${b.alpha})`;
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, TAU);
+      ctx.fill();
+    }
+
+    const ringScreenX = centerScreenX + (RING_X - camX) * scale;
+    drawSpotlightCone(ringScreenX - 360 * scale, -60 * scale, ringScreenX - 30 * scale, groundScreenY, 260 * scale, 'rgba(255, 215, 165, 0.042)');
+    drawSpotlightCone(ringScreenX + 380 * scale, -60 * scale, ringScreenX + 55 * scale, groundScreenY, 280 * scale, 'rgba(255, 190, 140, 0.038)');
+    ctx.restore();
+
+    // Arena dirt floor
+    const floorGrad = ctx.createLinearGradient(0, groundScreenY, 0, vh);
+    floorGrad.addColorStop(0, '#24120d');
+    floorGrad.addColorStop(0.28, '#2e160e');
+    floorGrad.addColorStop(0.7, '#190b08');
+    floorGrad.addColorStop(1, '#090506');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, groundScreenY, vw, vh - groundScreenY);
+
+    ctx.strokeStyle = 'rgba(255, 145, 70, 0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, groundScreenY);
+    ctx.lineTo(vw, groundScreenY);
+    ctx.stroke();
+
+    // Flickering firelight pool on arena floor
+    const flicker = 0.92 + 0.08 * Math.sin(globalTime * 19.3 + Math.cos(globalTime * 11.1));
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const poolRx = 380 * scale * flicker;
+    const poolRy = 58 * scale * flicker;
+    ctx.translate(ringScreenX, groundScreenY + 14 * scale);
+    ctx.scale(1, poolRy / poolRx);
+    const poolGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, poolRx);
+    poolGrad.addColorStop(0, 'rgba(255, 135, 35, 0.42)');
+    poolGrad.addColorStop(0.38, 'rgba(235, 78, 15, 0.20)');
+    poolGrad.addColorStop(0.75, 'rgba(160, 35, 5, 0.06)');
+    poolGrad.addColorStop(1, 'rgba(120, 20, 0, 0)');
+    ctx.fillStyle = poolGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, poolRx, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    for (let i = 0; i < GROUND_MARKS.length; i++) {
+      const m = GROUND_MARKS[i];
+      const mx = centerScreenX + (m.x - camX) * scale;
+      const my = groundScreenY + (16 + m.zOffset * 0.45) * scale;
+      if (mx < -60 || mx > vw + 60 || my < groundScreenY + 1 || my > vh) continue;
+      const distToRing = Math.abs(m.x - RING_X);
+      const fireWarm = clamp(1 - distToRing / 420, 0, 1);
+      ctx.fillStyle =
+        m.shade > 0.5
+          ? `rgba(${Math.round(70 + fireWarm * 115)}, ${Math.round(35 + fireWarm * 48)}, 20, ${0.18 + fireWarm * 0.16})`
+          : 'rgba(12, 5, 4, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(mx, my, m.w * 0.5 * scale, m.h * 0.5 * scale, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function drawSpotlightCone(x0, y0, x1, y1, halfWidthBottom, color) {
+    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+    grad.addColorStop(0, color);
+    grad.addColorStop(0.75, color);
+    grad.addColorStop(1, 'rgba(255, 200, 140, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(x0 - 18, y0);
+    ctx.lineTo(x0 + 18, y0);
+    ctx.lineTo(x1 + halfWidthBottom, y1);
+    ctx.lineTo(x1 - halfWidthBottom, y1);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRingPedestal(scale, cx, gy) {
+    const base = toScreen(RING_X, 0, scale, cx, gy);
+    const collar = toScreen(RING_X, RING_BOTTOM_Y, scale, cx, gy);
+
+    ctx.fillStyle = 'rgba(5, 2, 2, 0.65)';
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y + 4 * scale, 48 * scale, 9 * scale, 0, 0, TAU);
+    ctx.fill();
+
+    ctx.strokeStyle = '#2a1a16';
+    ctx.lineWidth = 5.5 * scale;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(base.x - 32 * scale, base.y + 2 * scale);
+    ctx.lineTo(collar.x - 6 * scale, collar.y + 28 * scale);
+    ctx.moveTo(base.x + 32 * scale, base.y + 2 * scale);
+    ctx.lineTo(collar.x + 6 * scale, collar.y + 28 * scale);
+    ctx.stroke();
+
+    const postGrad = ctx.createLinearGradient(0, collar.y, 0, base.y);
+    postGrad.addColorStop(0, '#a64215');
+    postGrad.addColorStop(0.28, '#42221a');
+    postGrad.addColorStop(1, '#191112');
+    ctx.strokeStyle = postGrad;
+    ctx.lineWidth = 10 * scale;
+    ctx.beginPath();
+    ctx.moveTo(base.x, base.y + 2 * scale);
+    ctx.lineTo(collar.x, collar.y + 2 * scale);
+    ctx.stroke();
+
+    ctx.fillStyle = '#251715';
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y + 2 * scale, 38 * scale, 6.5 * scale, 0, 0, TAU);
+    ctx.fill();
+  }
+
+  function drawFireRingHalf(isFront, scale, cx, gy, windPush) {
+    const startPhi = isFront ? -Math.PI * 0.51 : Math.PI * 0.49;
+    const endPhi = isFront ? Math.PI * 0.51 : Math.PI * 1.51;
+    const steps = 48;
+
+    // Build smooth screen curve of this hoop half
+    const arcPts = [];
+    for (let i = 0; i <= steps; i++) {
+      const phi = lerp(startPhi, endPhi, i / steps);
+      const p = project3D(RING_X, RING_CENTER_Y + RING_RADIUS * Math.sin(phi), RING_RADIUS * Math.cos(phi));
+      arcPts.push(toScreen(p.x, p.y, scale, cx, gy));
+    }
+
+    function traceArcPath() {
+      ctx.beginPath();
+      ctx.moveTo(arcPts[0].x, arcPts[0].y);
+      for (let i = 1; i < arcPts.length; i++) {
+        ctx.lineTo(arcPts[i].x, arcPts[i].y);
+      }
+    }
+
+    // 1. Forged dark iron core
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    traceArcPath();
+    ctx.strokeStyle = isFront ? '#28130c' : '#1b0c08';
+    ctx.lineWidth = (isFront ? 11 : 9) * scale;
+    ctx.stroke();
+
+    // 2. Seamless multi-layered molten fire sheath wrapping the iron ring (eliminates any stepped teeth!)
+    ctx.globalCompositeOperation = 'lighter';
+    traceArcPath();
+    ctx.strokeStyle = isFront ? 'rgba(235, 65, 10, 0.34)' : 'rgba(205, 52, 8, 0.26)';
+    ctx.lineWidth = (isFront ? 28 : 23) * scale;
+    ctx.stroke();
+
+    traceArcPath();
+    ctx.strokeStyle = isFront ? 'rgba(255, 130, 22, 0.52)' : 'rgba(235, 105, 18, 0.40)';
+    ctx.lineWidth = (isFront ? 15.5 : 13) * scale;
+    ctx.stroke();
+
+    traceArcPath();
+    ctx.strokeStyle = isFront ? 'rgba(255, 228, 135, 0.62)' : 'rgba(255, 205, 105, 0.46)';
+    ctx.lineWidth = (isFront ? 6.5 : 5.2) * scale;
+    ctx.stroke();
+
+    // 3. Detached rising flame wisps
+    for (let i = 0; i < flameWisps.length; i++) {
+      const w = flameWisps[i];
+      if (w.front !== isFront) continue;
+      const t = w.life / w.maxLife;
+      const sp = toScreen(w.x, w.y, scale, cx, gy);
+      const rad = w.r * (1 - t * 0.55) * scale;
+      const alpha = Math.sin(t * Math.PI) * (isFront ? 0.36 : 0.28);
+      const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, rad);
+      g.addColorStop(0, `rgba(255, 210, 95, ${alpha})`);
+      g.addColorStop(0.5, `rgba(255, 95, 15, ${alpha * 0.75})`);
+      g.addColorStop(1, 'rgba(180, 20, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, rad, 0, TAU);
+      ctx.fill();
+    }
+
+    // 4. Organic rounded-teardrop S-curve flame tongues licking upward off the hoop
+    for (let i = 0; i < FLAME_ANCHORS.length; i++) {
+      const A = FLAME_ANCHORS[i];
+      if (A.front !== isFront) continue;
+
+      const phi = A.phi;
+      const z = RING_RADIUS * Math.cos(phi);
+      const y = RING_CENTER_Y + RING_RADIUS * Math.sin(phi);
+      const baseW = project3D(RING_X, y, z);
+
+      const n1 = fbm(A.seed - globalTime * A.speed);
+      const n2 = fbm(A.seed + 37.2 - globalTime * (A.speed * 1.28));
+
+      // Flames always lick predominantly UPWARD (+Y) by thermal buoyancy, curving smoothly with wind!
+      const flameH = (22 + n1 * 44 + Math.max(0, Math.sin(phi)) * 22) * A.scaleH * (1 + windPush * 0.28);
+      const driftX = (n2 - 0.48) * 20 + windPush * (44 + n1 * 38) + SIN_YAW * Math.cos(phi) * 7;
+
+      const bS = toScreen(baseW.x, baseW.y, scale, cx, gy);
+      const c1S = toScreen(baseW.x + driftX * 0.25 + (n1 - 0.5) * 9, baseW.y + flameH * 0.36, scale, cx, gy);
+      const c2S = toScreen(baseW.x + driftX * 0.72 - (n2 - 0.5) * 8, baseW.y + flameH * 0.72, scale, cx, gy);
+      const tS = toScreen(baseW.x + driftX, baseW.y + flameH, scale, cx, gy);
+
+      const rBase = (5.8 + n1 * 4.5) * A.scaleW * scale * (isFront ? 1.05 : 0.9);
+      const dx = tS.x - bS.x;
+      const dy = tS.y - bS.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const px = -dy / len;
+      const py = dx / len;
+
+      // Rounded teardrop base + S-curved flame tip (zero flat triangular edges!)
+      const fGrad = ctx.createLinearGradient(bS.x, bS.y + rBase, tS.x, tS.y);
+      fGrad.addColorStop(0, 'rgba(255, 145, 30, 0.58)');
+      fGrad.addColorStop(0.48, 'rgba(255, 72, 10, 0.44)');
+      fGrad.addColorStop(1, 'rgba(190, 15, 0, 0)');
+      ctx.fillStyle = fGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(bS.x - px * rBase, bS.y - py * rBase);
+      ctx.bezierCurveTo(
+        c1S.x - px * rBase * 0.65,
+        c1S.y - py * rBase * 0.65,
+        c2S.x - px * rBase * 0.25,
+        c2S.y - py * rBase * 0.25,
+        tS.x,
+        tS.y
+      );
+      ctx.bezierCurveTo(
+        c2S.x + px * rBase * 0.25,
+        c2S.y + py * rBase * 0.25,
+        c1S.x + px * rBase * 0.65,
+        c1S.y + py * rBase * 0.65,
+        bS.x + px * rBase,
+        bS.y + py * rBase
+      );
+      ctx.quadraticCurveTo(bS.x - (dx / len) * rBase * 0.95, bS.y - (dy / len) * rBase * 0.95, bS.x - px * rBase, bS.y - py * rBase);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hot golden-white inner flame tongue with rounded teardrop root
+      const rCore = rBase * 0.44;
+      const coreTipX = lerp(bS.x, tS.x, 0.56);
+      const coreTipY = lerp(bS.y, tS.y, 0.56);
+      ctx.fillStyle = isFront ? 'rgba(255, 240, 170, 0.44)' : 'rgba(255, 220, 130, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(bS.x - px * rCore, bS.y - py * rCore);
+      ctx.quadraticCurveTo(c1S.x - px * rCore * 0.35, c1S.y - py * rCore * 0.35, coreTipX, coreTipY);
+      ctx.quadraticCurveTo(c1S.x + px * rCore * 0.35, c1S.y + py * rCore * 0.35, bS.x + px * rCore, bS.y + py * rCore);
+      ctx.quadraticCurveTo(bS.x - (dx / len) * rCore * 0.9, bS.y - (dy / len) * rCore * 0.9, bS.x - px * rCore, bS.y - py * rCore);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // ANATOMICAL PAINTERLY LION RENDERER (WATERTIGHT CAPSULES & PLUSH MANE)
+  // ============================================================================
+  function drawLion(pose, scale, cx, gy) {
+    const S = (wx, wy) => toScreen(wx, wy, scale, cx, gy);
+    const fire = getFireIllum(pose.cmX, pose.cmY);
+
+    // 1. Dynamic ground contact shadow
+    const shadowCenter = S(pose.cmX + 6, 0);
+    const heightFactor = clamp(1 - (pose.cmY - 68) / 235, 0.22, 1.0);
+    ctx.save();
+    ctx.fillStyle = `rgba(4, 2, 3, ${0.62 * heightFactor})`;
+    ctx.beginPath();
+    ctx.ellipse(
+      shadowCenter.x,
+      shadowCenter.y + 4 * scale,
+      (96 + (1 - heightFactor) * 34) * scale,
+      (12.5 * heightFactor + 4) * scale,
+      0,
+      0,
+      TAU
+    );
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Far-side limbs
+    drawHindlimb(pose.hindLegFar, scale, cx, gy, true, fire);
+    drawForelimb(pose.foreLegFar, scale, cx, gy, true, fire);
+
+    // 3. Tail
+    drawTail(pose.tail, scale, cx, gy, fire);
+
+    // 4. Sculpted muscular torso
+    drawTorso(pose, scale, cx, gy, fire);
+
+    // 5. Near-side limbs
+    drawHindlimb(pose.hindLegNear, scale, cx, gy, false, fire);
+    drawForelimb(pose.foreLegNear, scale, cx, gy, false, fire);
+
+    // 6. Plush layered mane & roaring head
+    drawManeAndHead(pose, scale, cx, gy);
+  }
+
+  // Watertight anatomical capsule: full circular joint end-caps + tapered muscular bridge (zero arc-winding cutouts!)
+  function drawLimbCapsule(x0, y0, r0, x1, y1, r1, fillStyle, rimColor, rimSide) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+
+    ctx.fillStyle = fillStyle;
+
+    // Joint circles guarantee 100% seamless, rounded anatomical joints at every angle
+    ctx.beginPath();
+    ctx.arc(x0, y0, r0, 0, TAU);
+    ctx.arc(x1, y1, r1, 0, TAU);
+    ctx.fill();
+
+    // Muscular bridge with subtle organic belly curve
+    const midX = (x0 + x1) * 0.5;
+    const midY = (y0 + y1) * 0.5;
+    const bulgePos = (r0 + r1) * 0.57;
+    const bulgeNeg = (r0 + r1) * 0.52;
+
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+    ctx.quadraticCurveTo(midX + nx * bulgePos, midY + ny * bulgePos, x1 + nx * r1, y1 + ny * r1);
+    ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+    ctx.quadraticCurveTo(midX - nx * bulgeNeg, midY - ny * bulgeNeg, x0 - nx * r0, y0 - ny * r0);
+    ctx.closePath();
+    ctx.fill();
+
+    if (rimColor) {
+      const s = rimSide >= 0 ? 1 : -1;
+      const b = s > 0 ? bulgePos : bulgeNeg;
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = Math.max(1.2, (r0 + r1) * 0.14);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x0 + nx * r0 * s * 0.92, y0 + ny * r0 * s * 0.92);
+      ctx.quadraticCurveTo(midX + nx * b * s * 0.96, midY + ny * b * s * 0.96, x1 + nx * r1 * s * 0.92, y1 + ny * r1 * s * 0.92);
+      ctx.stroke();
+    }
+  }
+
+  function drawPaw(px, py, pawAngle, scale, isFar, rimCol) {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-pawAngle * 0.65);
+    ctx.fillStyle = isFar ? '#6b401b' : '#be7c33';
+    ctx.beginPath();
+    ctx.ellipse(4.5 * scale, -0.5 * scale, 11.5 * scale, 6.2 * scale, 0.08, 0, TAU);
+    ctx.fill();
+
+    ctx.fillStyle = isFar ? '#3d220e' : '#4f2a11';
+    ctx.beginPath();
+    ctx.ellipse(3 * scale, 3.6 * scale, 8.2 * scale, 2.2 * scale, 0, 0, TAU);
+    ctx.fill();
+
+    if (!isFar && rimCol) {
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.5 * scale;
+      ctx.beginPath();
+      ctx.arc(5 * scale, -1.5 * scale, 8.2 * scale, -1.1, 0.45);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawForelimb(leg, scale, cx, gy, isFar, fire) {
+    const s = toScreen(leg.sx, leg.sy, scale, cx, gy);
+    const e = toScreen(leg.ex, leg.ey, scale, cx, gy);
+    const w = toScreen(leg.wx, leg.wy, scale, cx, gy);
+    const p = toScreen(leg.px, leg.py, scale, cx, gy);
+
+    const upperCol = isFar ? '#6e411a' : '#bd7a30';
+    const lowerCol = isFar ? '#633a17' : '#ca8739';
+    const rimAlpha = (isFar ? 0.20 : 0.65) * (0.25 + fire.strength * 0.75);
+    const rimCol = `rgba(255, 198, 90, ${rimAlpha})`;
+    // On screen (Y down), nx points toward front (+X) when dy > 0 (limb pointing down)
+    const rimDir = leg.sx < RING_X + 35 ? 1 : -1;
+
+    drawLimbCapsule(s.x, s.y, 17.5 * scale, e.x, e.y, 11.8 * scale, upperCol, rimCol, rimDir);
+    drawLimbCapsule(e.x, e.y, 11.5 * scale, w.x, w.y, 7.6 * scale, lowerCol, rimCol, rimDir);
+    drawLimbCapsule(w.x, w.y, 7.4 * scale, p.x, p.y, 6.0 * scale, lowerCol, null, 1);
+    drawPaw(p.x, p.y, leg.pawAngle, scale, isFar, rimCol);
+  }
+
+  function drawHindlimb(leg, scale, cx, gy, isFar, fire) {
+    const h = toScreen(leg.hx, leg.hy, scale, cx, gy);
+    const k = toScreen(leg.kx, leg.ky, scale, cx, gy);
+    const a = toScreen(leg.ax, leg.ay, scale, cx, gy);
+    const p = toScreen(leg.px, leg.py, scale, cx, gy);
+
+    const thighCol = isFar ? '#683d18' : '#b7752c';
+    const crusCol = isFar ? '#5f3615' : '#c68337';
+    const rimAlpha = (isFar ? 0.18 : 0.62) * (0.25 + fire.strength * 0.75);
+    const rimCol = `rgba(255, 194, 85, ${rimAlpha})`;
+    const rimDir = leg.hx < RING_X + 35 ? 1 : -1;
+
+    drawLimbCapsule(h.x, h.y, 21.5 * scale, k.x, k.y, 13.5 * scale, thighCol, rimCol, rimDir);
+    drawLimbCapsule(k.x, k.y, 12.6 * scale, a.x, a.y, 8.2 * scale, crusCol, rimCol, rimDir);
+    drawLimbCapsule(a.x, a.y, 7.8 * scale, p.x, p.y, 6.0 * scale, crusCol, rimCol, rimDir);
+    drawPaw(p.x, p.y, leg.pawAngle, scale, isFar, rimCol);
+  }
+
+  function drawTail(tail, scale, cx, gy, fire) {
+    if (tail.length < 2) return;
+    const pts = tail.map((pt) => toScreen(pt.x, pt.y, scale, cx, gy));
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#73441b';
+    ctx.lineWidth = 7.0 * scale;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(232, 162, 74, ${0.65 + fire.strength * 0.35})`;
+    ctx.lineWidth = 4.0 * scale;
+    ctx.stroke();
+
+    const tip = pts[pts.length - 1];
+    const prev = pts[pts.length - 2];
+    const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+    ctx.translate(tip.x, tip.y);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#29150b';
+    ctx.beginPath();
+    ctx.moveTo(-5 * scale, 0);
+    ctx.quadraticCurveTo(6 * scale, -8 * scale, 18 * scale, 0);
+    ctx.quadraticCurveTo(6 * scale, 8 * scale, -5 * scale, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTorso(pose, scale, cx, gy, fire) {
+    const stations = [
+      { p: pose.hip, topR: 22.5, botR: 20.5 },
+      { p: pose.waist, topR: 21.5, botR: 15.5 },
+      { p: pose.midRib, topR: 25.5, botR: 25.5 },
+      { p: pose.shoulder, topR: 28.0, botR: 24.5 }
+    ];
+
+    const topPts = [];
+    const botPts = [];
+    for (let i = 0; i < stations.length; i++) {
+      const prev = stations[Math.max(0, i - 1)].p;
+      const next = stations[Math.min(stations.length - 1, i + 1)].p;
+      const ang = Math.atan2(next.y - prev.y, next.x - prev.x);
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      const st = stations[i];
+      topPts.push(toScreen(st.p.x + nx * st.topR, st.p.y + ny * st.topR, scale, cx, gy));
+      botPts.push(toScreen(st.p.x - nx * st.botR, st.p.y - ny * st.botR, scale, cx, gy));
+    }
+
+    const hipS = toScreen(pose.hip.x, pose.hip.y, scale, cx, gy);
+    const shS = toScreen(pose.shoulder.x, pose.shoulder.y, scale, cx, gy);
+    const rumpApex = toScreen(
+      pose.hip.x - Math.cos(pose.spineDirAngle) * 26,
+      pose.hip.y - Math.sin(pose.spineDirAngle) * 26,
+      scale,
+      cx,
+      gy
+    );
+    const chestApex = toScreen(
+      pose.shoulder.x + Math.cos(pose.spineDirAngle) * 28,
+      pose.shoulder.y + Math.sin(pose.spineDirAngle) * 28 - 3,
+      scale,
+      cx,
+      gy
+    );
+
+    ctx.save();
+    // Smooth closed spline with rounded muscular croup/rump and deep chest brisket (no flat cuts!)
+    ctx.beginPath();
+    ctx.moveTo(topPts[0].x, topPts[0].y);
+    ctx.quadraticCurveTo(
+      (topPts[0].x + topPts[1].x) * 0.5,
+      (topPts[0].y + topPts[1].y) * 0.5,
+      topPts[1].x,
+      topPts[1].y
+    );
+    ctx.quadraticCurveTo(topPts[2].x, topPts[2].y, topPts[3].x, topPts[3].y);
+    ctx.quadraticCurveTo(chestApex.x, chestApex.y, botPts[3].x, botPts[3].y);
+    ctx.quadraticCurveTo(botPts[2].x, botPts[2].y, botPts[1].x, botPts[1].y);
+    ctx.quadraticCurveTo(
+      (botPts[1].x + botPts[0].x) * 0.5,
+      (botPts[1].y + botPts[0].y) * 0.5,
+      botPts[0].x,
+      botPts[0].y
+    );
+    ctx.quadraticCurveTo(rumpApex.x, rumpApex.y, topPts[0].x, topPts[0].y);
+    ctx.closePath();
+
+    // Ensure pelvis & shoulder sockets remain seamlessly rounded even at extreme flex
+    const midTop = topPts[2];
+    const midBot = botPts[2];
+    const bodyGrad = ctx.createLinearGradient(midTop.x, midTop.y, midBot.x, midBot.y);
+    bodyGrad.addColorStop(0, '#9c5d21');
+    bodyGrad.addColorStop(0.36, '#cc8636');
+    bodyGrad.addColorStop(0.76, '#df9c49');
+    bodyGrad.addColorStop(1, '#8c511d');
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // Rounded pelvis & shoulder muscle volumes blended into torso
+    ctx.beginPath();
+    ctx.arc(hipS.x, hipS.y, 21.5 * scale, 0, TAU);
+    ctx.arc(shS.x, shS.y, 25.5 * scale, 0, TAU);
+    ctx.fill();
+
+    // Re-trace torso path for clipped shading & molten fire rim-light
+    ctx.beginPath();
+    ctx.moveTo(topPts[0].x, topPts[0].y);
+    ctx.quadraticCurveTo((topPts[0].x + topPts[1].x) * 0.5, (topPts[0].y + topPts[1].y) * 0.5, topPts[1].x, topPts[1].y);
+    ctx.quadraticCurveTo(topPts[2].x, topPts[2].y, topPts[3].x, topPts[3].y);
+    ctx.quadraticCurveTo(chestApex.x, chestApex.y, botPts[3].x, botPts[3].y);
+    ctx.quadraticCurveTo(botPts[2].x, botPts[2].y, botPts[1].x, botPts[1].y);
+    ctx.quadraticCurveTo((botPts[1].x + botPts[0].x) * 0.5, (botPts[1].y + botPts[0].y) * 0.5, botPts[0].x, botPts[0].y);
+    ctx.quadraticCurveTo(rumpApex.x, rumpApex.y, topPts[0].x, topPts[0].y);
+    ctx.closePath();
+    ctx.clip();
+
+    // Subtle ribcage & latissimus muscle shadow
+    ctx.strokeStyle = 'rgba(72, 36, 12, 0.25)';
+    ctx.lineWidth = 5.0 * scale;
+    ctx.beginPath();
+    ctx.moveTo(topPts[2].x - 8 * scale, topPts[2].y + 15 * scale);
+    ctx.quadraticCurveTo(botPts[2].x + 6 * scale, (topPts[2].y + botPts[2].y) * 0.56, botPts[1].x + 10 * scale, botPts[1].y - 5 * scale);
+    ctx.stroke();
+
+    // Molten fire rim-light along dorsal backline & ventral chest/abdomen
+    const rimStrength = 0.24 + fire.strength * 0.76;
+    ctx.strokeStyle = `rgba(255, 198, 82, ${rimStrength * 0.85})`;
+    ctx.lineWidth = (3.5 + fire.strength * 3.5) * scale;
+    ctx.beginPath();
+    ctx.moveTo(topPts[0].x, topPts[0].y);
+    ctx.quadraticCurveTo(topPts[1].x, topPts[1].y, topPts[3].x, topPts[3].y);
+    ctx.moveTo(chestApex.x, chestApex.y);
+    ctx.quadraticCurveTo(botPts[2].x, botPts[2].y, botPts[0].x, botPts[0].y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawManeAndHead(pose, scale, cx, gy) {
+    const sh = toScreen(pose.shoulder.x, pose.shoulder.y, scale, cx, gy);
+    const nk = toScreen(pose.neck.x, pose.neck.y, scale, cx, gy);
+    const hd = toScreen(pose.head.x, pose.head.y, scale, cx, gy);
+    const fire = getFireIllum(pose.head.x, pose.head.y);
+
+    // 1. Plush continuous mane base collar (eliminates all gaps between shoulder, neck & skull!)
+    ctx.save();
+    const maneGrad = ctx.createRadialGradient(nk.x + 4 * scale, nk.y - 4 * scale, 8 * scale, nk.x - 12 * scale, nk.y + 4 * scale, 58 * scale);
+    maneGrad.addColorStop(0, '#7c3f18');
+    maneGrad.addColorStop(0.55, '#4d230d');
+    maneGrad.addColorStop(1, '#2b1207');
+    ctx.fillStyle = maneGrad;
+
+    // Dense furry collar mass connecting shoulders -> neck -> crown -> deep brisket chest
+    ctx.beginPath();
+    ctx.ellipse(sh.x + 2 * scale, sh.y + 4 * scale, 34 * scale, 36 * scale, -0.25, 0, TAU);
+    ctx.ellipse(nk.x - 4 * scale, nk.y + 2 * scale, 33 * scale, 35 * scale, -0.15, 0, TAU);
+    ctx.ellipse(hd.x - 10 * scale, hd.y + 1 * scale, 24 * scale, 26 * scale, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Deep under-mane locks
+    drawManeLocks(sh, nk, hd, pose, scale, fire, 'back');
+
+    // 3. Sculpted noble lion head (in front of neck collar, framed by cheek/crown mane)
+    ctx.save();
+    ctx.translate(hd.x, hd.y);
+    ctx.rotate(-pose.headAngle);
+
+    // Rounded ear nestled into the crown mane
+    ctx.fillStyle = '#4f270f';
+    ctx.beginPath();
+    ctx.ellipse(-11 * scale, -16.5 * scale, 7.2 * scale, 5.2 * scale, -0.42, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#c4833c';
+    ctx.beginPath();
+    ctx.ellipse(-10.5 * scale, -16 * scale, 3.8 * scale, 2.5 * scale, -0.42, 0, TAU);
+    ctx.fill();
+
+    // Lower jaw & roaring mouth
+    const jawAng = pose.jawOpen * 0.48;
+    ctx.save();
+    ctx.translate(2 * scale, 5 * scale);
+    ctx.rotate(jawAng);
+
+    if (pose.jawOpen > 0.12) {
+      ctx.fillStyle = '#661515';
+      ctx.beginPath();
+      ctx.moveTo(-2 * scale, -4 * scale);
+      ctx.lineTo(21 * scale, -2 * scale);
+      ctx.lineTo(17 * scale, 5 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fff5e4';
+      ctx.beginPath();
+      ctx.moveTo(17.5 * scale, 1 * scale);
+      ctx.lineTo(19.8 * scale, -4.8 * scale);
+      ctx.lineTo(21.5 * scale, 1.5 * scale);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#b87631';
+    ctx.beginPath();
+    ctx.moveTo(-6 * scale, -1 * scale);
+    ctx.lineTo(22.5 * scale, 0);
+    ctx.quadraticCurveTo(24.5 * scale, 6.2 * scale, 16.5 * scale, 8.2 * scale);
+    ctx.lineTo(-4 * scale, 7 * scale);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#e8be84';
+    ctx.beginPath();
+    ctx.moveTo(13.5 * scale, 5.2 * scale);
+    ctx.quadraticCurveTo(22.5 * scale, 5.8 * scale, 18.5 * scale, 10 * scale);
+    ctx.quadraticCurveTo(11.5 * scale, 9 * scale, 9.5 * scale, 6.2 * scale);
+    ctx.fill();
+    ctx.restore();
+
+    // Upper skull, strong brow ridge & muscular muzzle
+    const skullGrad = ctx.createLinearGradient(0, -18 * scale, 12 * scale, 10 * scale);
+    skullGrad.addColorStop(0, '#c27e33');
+    skullGrad.addColorStop(0.55, '#dfa04e');
+    skullGrad.addColorStop(1, '#a86724');
+    ctx.fillStyle = skullGrad;
+    ctx.beginPath();
+    ctx.moveTo(-14 * scale, -14 * scale);
+    ctx.quadraticCurveTo(-1 * scale, -18.5 * scale, 9.5 * scale, -12.8 * scale);
+    ctx.lineTo(28 * scale, -5.2 * scale);
+    ctx.quadraticCurveTo(31.2 * scale, -1.8 * scale, 28.6 * scale, 3.6 * scale);
+    ctx.quadraticCurveTo(22.5 * scale, 7.5 * scale, 13.5 * scale, 5.5 * scale);
+    ctx.lineTo(-10 * scale, 6 * scale);
+    ctx.closePath();
+    ctx.fill();
+
+    if (pose.jawOpen > 0.14) {
+      ctx.fillStyle = '#fff7e8';
+      ctx.beginPath();
+      ctx.moveTo(20 * scale, 4.4 * scale);
+      ctx.lineTo(22 * scale, 10.6 * scale);
+      ctx.lineTo(24 * scale, 4.2 * scale);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Dark feline nose leather
+    ctx.fillStyle = '#26120c';
+    ctx.beginPath();
+    ctx.moveTo(26.2 * scale, -5.0 * scale);
+    ctx.lineTo(30.2 * scale, -3.3 * scale);
+    ctx.lineTo(28.0 * scale, 0.5 * scale);
+    ctx.closePath();
+    ctx.fill();
+
+    // Molten firelight highlight along bridge of nose & brow
+    ctx.strokeStyle = `rgba(255, 212, 110, ${0.4 + fire.strength * 0.6})`;
+    ctx.lineWidth = 1.9 * scale;
+    ctx.beginPath();
+    ctx.moveTo(-2 * scale, -16.2 * scale);
+    ctx.lineTo(9.5 * scale, -12.6 * scale);
+    ctx.lineTo(28.2 * scale, -5.0 * scale);
+    ctx.stroke();
+
+    // Deep-set fierce almond feline eye under heavy brow shadow (predatory & focused, never wide-eyed)
+    ctx.fillStyle = '#2b1309';
+    ctx.beginPath();
+    ctx.moveTo(4.5 * scale, -9.2 * scale);
+    ctx.quadraticCurveTo(8.5 * scale, -11.4 * scale, 12.2 * scale, -8.6 * scale);
+    ctx.quadraticCurveTo(8.5 * scale, -6.5 * scale, 4.5 * scale, -9.2 * scale);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffae24';
+    ctx.beginPath();
+    ctx.ellipse(8.8 * scale, -8.9 * scale, 2.1 * scale, 1.35 * scale, 0.12, 0, TAU);
+    ctx.fill();
+
+    ctx.fillStyle = '#140804';
+    ctx.beginPath();
+    ctx.arc(9.4 * scale, -8.9 * scale, 0.85 * scale, 0, TAU);
+    ctx.fill();
+
+    // Heavy brow ridge overhang
+    ctx.strokeStyle = '#6e3b16';
+    ctx.lineWidth = 1.8 * scale;
+    ctx.beginPath();
+    ctx.moveTo(3.8 * scale, -10.5 * scale);
+    ctx.quadraticCurveTo(8.8 * scale, -12.0 * scale, 13.0 * scale, -9.6 * scale);
+    ctx.stroke();
+
+    // Fine firelit whiskers
+    ctx.strokeStyle = `rgba(255, 230, 185, ${0.28 + fire.strength * 0.38})`;
+    ctx.lineWidth = 0.8 * scale;
+    for (let w = 0; w < 3; w++) {
+      ctx.beginPath();
+      ctx.moveTo(22 * scale, (2.2 + w * 1.1) * scale);
+      ctx.quadraticCurveTo(13 * scale, (4.8 + w * 2.2) * scale, 5 * scale, (6.5 + w * 3.0) * scale);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. Sculpted overlapping S-curved mane locks sweeping back from crown, cheek & chest
+    drawManeLocks(sh, nk, hd, pose, scale, fire, 'front');
+  }
+
+  function drawManeLocks(sh, nk, hd, pose, scale, fire, pass) {
+    const baseAngle = -pose.headAngle;
+    const billow = maneLagAngle;
+
+    // Broad, overlapping S-curved locks (rounded roots, flowing tips) layered over the plush collar
+    const locks =
+      pass === 'back'
+        ? [
+            { t: 0.05, ox: -4, oy: 24, len: 42, wid: 22, ang: 2.35, curl: 0.35, col: '#2a1308' },
+            { t: 0.25, ox: 4, oy: 26, len: 44, wid: 22, ang: 2.18, curl: 0.30, col: '#36180a' },
+            { t: 0.48, ox: 8, oy: 22, len: 38, wid: 20, ang: 2.02, curl: 0.28, col: '#2e1408' },
+            { t: 0.08, ox: -12, oy: -20, len: 46, wid: 23, ang: -2.72, curl: -0.32, col: '#33170a' },
+            { t: 0.38, ox: -8, oy: -22, len: 42, wid: 21, ang: -2.62, curl: -0.28, col: '#421f0d' }
+          ]
+        : [
+            // Crown & dorsal crest locks (golden-amber -> burnt sienna -> dark mahogany)
+            { t: 0.02, ox: -14, oy: -14, len: 48, wid: 22, ang: -2.88, curl: -0.30, col: '#47210d', rim: true },
+            { t: 0.18, ox: -10, oy: -18, len: 45, wid: 21, ang: -2.76, curl: -0.28, col: '#633013', rim: true },
+            { t: 0.36, ox: -8, oy: -20, len: 42, wid: 20, ang: -2.66, curl: -0.26, col: '#804018', rim: true },
+            { t: 0.58, ox: -6, oy: -19, len: 38, wid: 18, ang: -2.56, curl: -0.24, col: '#9c521e', rim: true },
+            { t: 0.80, ox: -5, oy: -17, len: 34, wid: 17, ang: -2.46, curl: -0.22, col: '#b56525', rim: true },
+            { t: 0.94, ox: -3, oy: -15, len: 27, wid: 14, ang: -2.36, curl: -0.18, col: '#cc792e', rim: true },
+            // Plush cheek & mid-neck sweep
+            { t: 0.10, ox: -14, oy: 2, len: 46, wid: 23, ang: 2.98, curl: 0.22, col: '#4a220e', rim: false },
+            { t: 0.32, ox: -10, oy: 2, len: 43, wid: 21, ang: 2.90, curl: 0.24, col: '#6b3414', rim: false },
+            { t: 0.56, ox: -8, oy: 2, len: 38, wid: 19, ang: 2.80, curl: 0.22, col: '#8a471b', rim: true },
+            { t: 0.80, ox: -7, oy: 3, len: 31, wid: 16, ang: 2.68, curl: 0.20, col: '#a85b23', rim: true },
+            // Deep throat & brisket mane
+            { t: 0.12, ox: -10, oy: 17, len: 45, wid: 22, ang: 2.60, curl: 0.30, col: '#301509', rim: false },
+            { t: 0.38, ox: -5, oy: 16, len: 41, wid: 20, ang: 2.50, curl: 0.28, col: '#4d240e', rim: true },
+            { t: 0.66, ox: -3, oy: 12, len: 34, wid: 17, ang: 2.40, curl: 0.25, col: '#6e3515', rim: true }
+          ];
+
+    ctx.save();
+    for (let i = 0; i < locks.length; i++) {
+      const L = locks[i];
+      const ax = lerp(sh.x, hd.x, L.t) + L.ox * scale;
+      const ay = lerp(sh.y, hd.y, L.t) + L.oy * scale;
+      const flutter = Math.sin(globalTime * 11.5 + i * 1.15) * 0.065;
+      const dir = baseAngle * 0.42 + L.ang + billow * (0.55 + 0.35 * (1 - L.t)) + flutter;
+
+      const rRoot = L.wid * 0.5 * scale;
+      const tipDir = dir + L.curl;
+      const midX = ax + Math.cos(dir) * (L.len * 0.52) * scale;
+      const midY = ay + Math.sin(dir) * (L.len * 0.52) * scale;
+      const tipX = midX + Math.cos(tipDir) * (L.len * 0.50) * scale;
+      const tipY = midY + Math.sin(tipDir) * (L.len * 0.50) * scale;
+
+      const px = -Math.sin(dir) * rRoot;
+      const py = Math.cos(dir) * rRoot;
+
+      ctx.fillStyle = L.col;
+      // Rounded root cap + lush S-curved fur plume
+      ctx.beginPath();
+      ctx.arc(ax, ay, rRoot, 0, TAU);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(ax + px, ay + py);
+      ctx.quadraticCurveTo(midX + px * 0.58, midY + py * 0.58, tipX, tipY);
+      ctx.quadraticCurveTo(midX - px * 0.48, midY - py * 0.48, ax - px, ay - py);
+      ctx.closePath();
+      ctx.fill();
+
+      if (L.rim && fire.strength > 0.12) {
+        ctx.strokeStyle = `rgba(255, 190, 74, ${fire.strength * 0.55})`;
+        ctx.lineWidth = 1.5 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax + px * 0.78, ay + py * 0.78);
+        ctx.quadraticCurveTo(midX + px * 0.5, midY + py * 0.5, tipX, tipY);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // FOREGROUND SPARKS, DUST CLOUDS & VIGNETTE
+  // ============================================================================
+  function drawDustAndSparks(scale, cx, gy) {
+    for (let i = 0; i < dustPuffs.length; i++) {
+      const d = dustPuffs[i];
+      const t = d.life / d.maxLife;
+      const sp = toScreen(d.x, d.y, scale, cx, gy);
+      const rad = d.r * scale;
+      const fire = getFireIllum(d.x, d.y);
+      const a = d.alpha * (1 - t) * (1 - t * 0.4);
+      const rCol = Math.round(145 + fire.strength * 100);
+      const gCol = Math.round(98 + fire.strength * 55);
+      const bCol = Math.round(68 + fire.strength * 20);
+      const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, rad);
+      g.addColorStop(0, `rgba(${rCol}, ${gCol}, ${bCol}, ${a})`);
+      g.addColorStop(0.6, `rgba(${Math.round(rCol * 0.7)}, ${Math.round(gCol * 0.65)}, ${Math.round(bCol * 0.6)}, ${a * 0.5})`);
+      g.addColorStop(1, `rgba(${Math.round(rCol * 0.5)}, ${Math.round(gCol * 0.5)}, ${Math.round(bCol * 0.5)}, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, rad, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      const sp = toScreen(m.x, m.y, scale, cx, gy);
+      if (sp.x < -10 || sp.x > vw + 10 || sp.y < -10 || sp.y > vh + 10) continue;
+      const twinkle = 0.65 + 0.35 * Math.sin(globalTime * 3.2 + m.phase);
+      ctx.fillStyle = `rgba(255, 200, 130, ${m.alpha * twinkle})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, m.r * scale, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.lineCap = 'round';
+    for (let i = 0; i < sparks.length; i++) {
+      const sp = sparks[i];
+      const lifeRatio = clamp(sp.life / sp.maxLife, 0, 1);
+      const cur = toScreen(sp.x, sp.y, scale, cx, gy);
+      const prv = toScreen(sp.px, sp.py, scale, cx, gy);
+      const dx = cur.x - prv.x;
+      const dy = cur.y - prv.y;
+
+      ctx.strokeStyle =
+        sp.hot > 0.55
+          ? `rgba(255, 238, 165, ${lifeRatio * 0.95})`
+          : `rgba(255, 130, 30, ${lifeRatio * 0.9})`;
+      ctx.lineWidth = sp.size * scale * (0.5 + 0.5 * lifeRatio);
+      ctx.beginPath();
+      ctx.moveTo(cur.x, cur.y);
+      ctx.lineTo(cur.x - dx * 2.2 - 0.5, cur.y - dy * 2.2);
+      ctx.stroke();
+    }
+
+    const ringCenterS = toScreen(RING_X, RING_CENTER_Y, scale, cx, gy);
+    const bloomR = 320 * scale;
+    const bloom = ctx.createRadialGradient(ringCenterS.x, ringCenterS.y, 10 * scale, ringCenterS.x, ringCenterS.y, bloomR);
+    bloom.addColorStop(0, 'rgba(255, 125, 25, 0.11)');
+    bloom.addColorStop(0.5, 'rgba(220, 65, 10, 0.045)');
+    bloom.addColorStop(1, 'rgba(150, 20, 0, 0)');
+    ctx.fillStyle = bloom;
+    ctx.beginPath();
+    ctx.arc(ringCenterS.x, ringCenterS.y, bloomR, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    const vig = ctx.createRadialGradient(vw * 0.5, vh * 0.5, Math.min(vw, vh) * 0.36, vw * 0.5, vh * 0.5, Math.hypot(vw, vh) * 0.56);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(3, 2, 5, 0.62)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, vw, vh);
+  }
+
+  // ============================================================================
+  // MAIN SIMULATION & ANIMATION LOOP
+  // ============================================================================
+  prewarmFire();
+
+  let lastTS = performance.now();
+
+  function frame(now) {
+    const rawDt = Math.min((now - lastTS) / 1000, 0.05);
+    lastTS = now;
+
+    const timeScale = getTimeScale(cycleU);
+    const simDt = rawDt * (0.48 + 0.52 * timeScale);
+    globalTime += simDt;
+
+    prevU = cycleU;
+    cycleU += (rawDt / BASE_CYCLE_SECONDS) * timeScale;
+    if (cycleU >= 1.0) {
+      cycleU -= 1.0;
+      lastDustStamp = -1;
+    }
+
+    const pose = computeLionPose(cycleU);
+
+    const distFromRingPlane = Math.hypot(pose.cmX - RING_X, pose.cmY - RING_CENTER_Y);
+    const windBurst =
+      pose.cmX > -115 && pose.cmX < 185
+        ? clamp(1 - distFromRingPlane / 175, 0, 1) * 1.35
+        : 0;
+
+    let targetManeLag = 0.06;
+    if (cycleU >= 0.40 && cycleU < 0.61) {
+      targetManeLag = -0.24;
+    } else if (cycleU >= 0.615 && cycleU < 0.72) {
+      targetManeLag = 0.36;
+    }
+    const springF = (targetManeLag - maneLagAngle) * 75 - maneVel * 11;
+    maneVel += springF * rawDt;
+    maneLagAngle += maneVel * rawDt;
+
+    if (prevU < 0.405 && cycleU >= 0.405) {
+      shakeAmp = Math.max(shakeAmp, 4.5);
+      for (let i = 0; i < 12; i++) {
+        spawnDust(-216 + (Math.random() - 0.5) * 32, 6 + Math.random() * 10, -45 - Math.random() * 65, 12 + Math.random() * 28, 12 + Math.random() * 14, 0.34);
+      }
+    }
+
+    if (prevU < 0.622 && cycleU >= 0.622) {
+      shakeAmp = Math.max(shakeAmp, 8.5);
+      for (let i = 0; i < 18; i++) {
+        const dir = (Math.random() - 0.32) * 125;
+        spawnDust(228 + (Math.random() - 0.5) * 38, 6 + Math.random() * 12, dir, 14 + Math.random() * 36, 14 + Math.random() * 18, 0.42);
+      }
+      for (let i = 0; i < 14; i++) {
+        spawnSpark(228 + (Math.random() - 0.5) * 30, 6, 40 + Math.random() * 130, 25 + Math.random() * 75, 0.4 + Math.random() * 0.45, 1.5, 0.5);
+      }
+    }
+
+    if ((pose.foreNearGrounded || pose.hindNearGrounded) && Math.abs(pose.cmX) < 780) {
+      const bucket = Math.floor(cycleU * 38);
+      if (bucket !== lastDustStamp) {
+        lastDustStamp = bucket;
+        const px = pose.foreNearGrounded ? pose.foreLegNear.px : pose.hindLegNear.px;
+        spawnDust(px, 5, -30 - Math.random() * 40, 8 + Math.random() * 16, 8 + Math.random() * 9, 0.22);
+      }
+    }
+
+    const wispRate = windBurst > 0.2 ? 5 : 3;
+    for (let k = 0; k < wispRate; k++) {
+      spawnFlameWisp(Math.random() * TAU, windBurst);
+    }
+
+    const baseSparkChance = 0.68 + windBurst * 4.5;
+    const sparkCount = Math.floor(baseSparkChance) + (Math.random() < baseSparkChance % 1 ? 1 : 0);
+    for (let k = 0; k < sparkCount; k++) {
+      const a = Math.random() * TAU;
+      const p = project3D(RING_X, RING_CENTER_Y + RING_RADIUS * Math.sin(a), RING_RADIUS * Math.cos(a));
+      spawnSpark(
+        p.x + (Math.random() - 0.5) * 10,
+        p.y + (Math.random() - 0.5) * 10,
+        (Math.random() - 0.35) * 65 + windBurst * (130 + Math.random() * 170),
+        35 + Math.random() * 115 + (Math.sin(a) > 0 ? 25 : -10),
+        0.48 + Math.random() * 0.75,
+        1.2 + Math.random() * 2.1,
+        Math.random()
+      );
+    }
+
+    updateParticles(rawDt, simDt, windBurst, pose.cmX);
+    updateCamera(pose, rawDt);
+
+    const baseScale = Math.min(vw / 960, vh / 540);
+    const scale = baseScale * camZoom;
+    const shakeX = (Math.sin(now * 0.073) * 0.6 + Math.cos(now * 0.119) * 0.4) * shakeAmp * baseScale;
+    const shakeY = (Math.cos(now * 0.089) * 0.6 + Math.sin(now * 0.137) * 0.4) * shakeAmp * baseScale;
+
+    const centerScreenX = vw * 0.5 + shakeX;
+    const groundScreenY = vh * 0.5 + camY * scale + shakeY;
+
+    drawArenaBackground(scale, groundScreenY, centerScreenX);
+    drawRingPedestal(scale, centerScreenX, groundScreenY);
+
+    // True 3D depth occlusion: Back ring -> Lion -> Front ring -> Sparks & Dust
+    drawFireRingHalf(false, scale, centerScreenX, groundScreenY, windBurst);
+    drawLion(pose, scale, centerScreenX, groundScreenY);
+    drawFireRingHalf(true, scale, centerScreenX, groundScreenY, windBurst);
+    drawDustAndSparks(scale, centerScreenX, groundScreenY);
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+<!--zc-home:start--><style>.zc-home-btn{position:fixed;top:16px;left:16px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font:500 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;color:#111;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(0,0,0,.08);border-radius:999px;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.2);transition:background .2s ease,transform .2s ease,box-shadow .2s ease}.zc-home-btn:hover{background:#fff;transform:translateY(-1px);box-shadow:0 4px 18px rgba(0,0,0,.26)}</style><a class="zc-home-btn" href="../">← 返回首页</a><script>(function(){try{if(window.self!==window.top||/[?&]embed=1(?:&|$)/.test(location.search)){var b=document.querySelector(".zc-home-btn");if(b&&b.parentNode)b.parentNode.removeChild(b);}}catch(e){}})();</script><!--zc-home:end-->
+</body>
+</html>

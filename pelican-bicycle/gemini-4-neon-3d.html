@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PELICAN 04 — Three.js Coastal Velocipede</title>
+<style>
+  :root {
+    --surface: rgba(18, 19, 22, 0.76);
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --hairline: rgba(255, 255, 255, 0.11);
+    --ink: #f3f1ec;
+    --ink-muted: #93928d;
+    --accent: #e8894f;
+    --accent-soft: rgba(232, 137, 79, 0.16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #14161a;
+    color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  #canvas-container {
+    position: fixed; inset: 0;
+    cursor: grab;
+    touch-action: none;
+  }
+  #canvas-container.dragging { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Minimal Editorial Masthead */
+  .masthead {
+    position: fixed; top: 22px; left: 26px; z-index: 20;
+    pointer-events: none;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .masthead-title {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.18em;
+    text-transform: uppercase; color: rgba(255, 255, 255, 0.94);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+  }
+  .masthead-sub {
+    font-size: 10px; font-weight: 500; letter-spacing: 0.14em;
+    text-transform: uppercase; color: rgba(255, 255, 255, 0.62);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Bottom-left restrained numeric readout */
+  .readout {
+    position: fixed; bottom: 22px; left: 26px; z-index: 20;
+    pointer-events: none;
+    display: flex; align-items: baseline; gap: 16px;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+  }
+  .speed-num {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 22px; font-weight: 500; letter-spacing: -0.02em;
+    color: rgba(255, 255, 255, 0.94);
+    font-variant-numeric: tabular-nums;
+  }
+  .speed-unit {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62); margin-left: 4px;
+  }
+  .hint-text {
+    font-size: 11px; color: rgba(255, 255, 255, 0.56);
+    letter-spacing: 0.02em;
+  }
+
+  /* Minimal Control Toggle */
+  #ui-toggle {
+    position: fixed; top: 20px; right: 24px; z-index: 30;
+    height: 34px; padding: 0 13px;
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--surface);
+    color: var(--ink);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+  #ui-toggle:hover { background: rgba(28, 30, 35, 0.88); border-color: rgba(255,255,255,0.22); }
+  #ui-toggle svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+
+  /* Architectural Studio Panel */
+  #studio-panel {
+    position: fixed; top: 64px; right: 24px; z-index: 25;
+    width: 268px; max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.36);
+    display: flex; flex-direction: column; gap: 15px;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+  #studio-panel.collapsed {
+    transform: translateY(-8px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #studio-panel::-webkit-scrollbar { width: 4px; }
+  #studio-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 2px; }
+
+  .group-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-muted);
+    margin-bottom: 7px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .seg-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .seg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+
+  .btn {
+    height: 30px; padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: rgba(243, 241, 236, 0.84);
+    font-size: 11.5px; font-weight: 500;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .btn:hover { background: var(--surface-hover); color: #fff; border-color: rgba(255,255,255,0.2); }
+  .btn:active { transform: translateY(0.5px); }
+  .btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #ffd7bd;
+  }
+  .btn .kbd {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 9.5px; color: var(--ink-muted);
+    padding: 1px 4px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .rule { height: 1px; background: var(--hairline); }
+
+  .slider-block { display: flex; flex-direction: column; gap: 5px; }
+  .slider-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: rgba(243, 241, 236, 0.82);
+  }
+  .slider-num {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10.5px; color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 2px; border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+    outline: none; cursor: pointer;
+    margin: 4px 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid #181a1f;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.35);
+    transition: transform 0.12s ease;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); background: var(--accent); }
+
+  .status-banner {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px);
+    z-index: 35; padding: 7px 14px; border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    backdrop-filter: blur(16px);
+    color: var(--ink); font-size: 11.5px; font-weight: 500; letter-spacing: 0.03em;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+  .status-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 700px) {
+    #studio-panel { top: auto; bottom: 14px; left: 14px; right: 14px; width: auto; max-height: 45vh; }
+    .readout { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<header class="masthead">
+  <div class="masthead-title">PELICAN 04</div>
+  <div class="masthead-sub" id="sub-scene">Coastal Viaduct · Golden Hour</div>
+</header>
+
+<div class="readout">
+  <div><span class="speed-num" id="speed-display">26.4</span><span class="speed-unit">km/h</span></div>
+  <div class="hint-text">拖拽旋转视角 · 滚轮缩放 · 空格暂停</div>
+</div>
+
+<div class="status-banner" id="status-banner">鱼已抛出</div>
+
+<button id="ui-toggle" type="button" aria-label="控制面板">
+  <svg viewBox="0 0 16 16"><line x1="2" y1="4" x2="14" y2="4"/><circle cx="6" cy="4" r="1.5" fill="currentColor"/><line x1="2" y1="8" x2="14" y2="8"/><circle cx="11" cy="8" r="1.5" fill="currentColor"/><line x1="2" y1="12" x2="14" y2="12"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/></svg>
+  <span id="ui-toggle-label">控制</span>
+</button>
+
+<aside id="studio-panel">
+  <div>
+    <div class="group-label"><span>视角预设</span><span>CAMERA</span></div>
+    <div class="seg-grid-3">
+      <button class="btn active" data-cam="hero" type="button">3/4 透视</button>
+      <button class="btn" data-cam="side" type="button">正侧面</button>
+      <button class="btn" data-cam="low" type="button">低角仰拍</button>
+      <button class="btn" data-cam="front" type="button">迎面特写</button>
+      <button class="btn" data-cam="chase" type="button">车尾追拍</button>
+      <button class="btn" id="btn-orbit" type="button">自动环绕</button>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div>
+    <div class="group-label"><span>光影氛围</span><span>LIGHTING</span></div>
+    <div class="seg-grid-2">
+      <button class="btn active" data-theme="golden" type="button">黄金日落</button>
+      <button class="btn" data-theme="noon" type="button">海滨晴昼</button>
+      <button class="btn" data-theme="twilight" type="button">蓝调暮夜</button>
+      <button class="btn" data-theme="clay" type="button">素模白盒</button>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div>
+    <div class="group-label"><span>动作交互</span><span>ACTIONS</span></div>
+    <div class="seg-grid-2">
+      <button class="btn" id="btn-fish" type="button">抛鱼接食 <span class="kbd">F</span></button>
+      <button class="btn" id="btn-wheelie" type="button">振翅翘头 <span class="kbd">W</span></button>
+      <button class="btn" id="btn-sprint" type="button">俯身冲刺 <span class="kbd">B</span></button>
+      <button class="btn" id="btn-bell" type="button">响铃鸣叫 <span class="kbd">H</span></button>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div style="display:flex;flex-direction:column;gap:9px;">
+    <div class="group-label" style="margin-bottom:1px;"><span>物理参数</span><span>PHYSICS</span></div>
+    <div class="slider-block">
+      <div class="slider-meta"><span>骑行速度</span><span class="slider-num" id="val-speed">1.00×</span></div>
+      <input type="range" id="rng-speed" min="0" max="2.4" step="0.05" value="1.0">
+    </div>
+    <div class="slider-block">
+      <div class="slider-meta"><span>海风强度</span><span class="slider-num" id="val-wind">1.0</span></div>
+      <input type="range" id="rng-wind" min="0" max="2.5" step="0.1" value="1.0">
+    </div>
+    <div class="slider-block">
+      <div class="slider-meta"><span>路面颠簸</span><span class="slider-num" id="val-bump">0.35</span></div>
+      <input type="range" id="rng-bump" min="0" max="1.2" step="0.05" value="0.35">
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="seg-grid-2">
+    <button class="btn active" id="btn-play" type="button">暂停 <span class="kbd">Space</span></button>
+    <button class="btn" id="btn-sound" type="button">音效 · 关</button>
+  </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  if (typeof THREE === 'undefined') {
+    document.getElementById('status-banner').textContent = 'Three.js 加载失败，请检查网络连接';
+    document.getElementById('status-banner').classList.add('show');
+    return;
+  }
+
+  // ==================== STATE ====================
+  const state = {
+    playing: true,
+    time: 0,
+    pedalPhase: 0,
+    roadOffset: 0,
+    speed: 1.0,
+    wind: 1.0,
+    bump: 0.35,
+    theme: 'golden',
+    soundOn: false,
+    autoOrbit: false,
+
+    // Orbit camera spherical coordinates around bike center
+    camYaw: -0.44,
+    camPitch: 0.22,
+    camDist: 8.35,
+    targetYaw: -0.44,
+    targetPitch: 0.22,
+    targetDist: 8.35,
+    camTarget: new THREE.Vector3(0.45, 1.68, 0),
+
+    // Interactive stunt timers
+    wheelieT: 0,
+    sprintT: 0,
+    honkT: 0,
+    blinkT: 2.5,
+    blinkP: 0,
+    pouchOffset: 0,
+    pouchVel: 0,
+    fish: { active: false, t: 0, caught: false, gulpT: 0 }
+  };
+
+  // ==================== AUDIO SYNTH ====================
+  let audioCtx = null;
+  function getAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function sfxBell() {
+    const ctx = getAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.12].forEach((d, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(i ? 2217 : 1864, now + d);
+      g.gain.setValueAtTime(0.11, now + d);
+      g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.42);
+      o.connect(g); g.connect(ctx.destination); o.start(now + d); o.stop(now + d + 0.45);
+    });
+    const h = ctx.createOscillator(), hg = ctx.createGain(), f = ctx.createBiquadFilter();
+    h.type = 'sawtooth';
+    h.frequency.setValueAtTime(220, now + 0.16);
+    h.frequency.exponentialRampToValueAtTime(340, now + 0.27);
+    h.frequency.exponentialRampToValueAtTime(185, now + 0.52);
+    f.type = 'bandpass'; f.frequency.value = 640;
+    hg.gain.setValueAtTime(0.001, now + 0.16);
+    hg.gain.linearRampToValueAtTime(0.09, now + 0.22);
+    hg.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+    h.connect(f); f.connect(hg); hg.connect(ctx.destination);
+    h.start(now + 0.16); h.stop(now + 0.56);
+  }
+  function sfxSweep(f0, f1, dur) {
+    const ctx = getAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.exponentialRampToValueAtTime(f1, now + dur);
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + dur + 0.02);
+  }
+
+  // ==================== SCENE, RENDERER & CAMERA ====================
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xe89b74, 0.011);
+
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  container.appendChild(renderer.domElement);
+
+  // ==================== PROCEDURAL TEXTURES ====================
+  function makeRoadTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#383a42';
+    ctx.fillRect(0, 0, 512, 512);
+    // Fine asphalt aggregate grain
+    for (let i = 0; i < 6500; i++) {
+      const v = 42 + Math.floor(Math.random() * 34);
+      ctx.fillStyle = `rgb(${v},${v},${v + 4})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    // Crisp side edge lines
+    ctx.fillStyle = 'rgba(242, 238, 226, 0.82)';
+    ctx.fillRect(0, 26, 512, 10);
+    ctx.fillRect(0, 476, 512, 10);
+    // Dashed center line
+    ctx.fillStyle = '#f2c15c';
+    ctx.fillRect(40, 250, 200, 12);
+    ctx.fillRect(300, 250, 170, 12);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 1);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function makeSkyTexture(stops) {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 512;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 512);
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+  }
+
+  // ==================== LIGHTING RIG ====================
+  const hemiLight = new THREE.HemisphereLight(0xffdcb8, 0x2c4a6e, 0.78);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xffb574, 2.05);
+  sunLight.position.set(14, 13, 9);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 42;
+  sunLight.shadow.camera.left = -7.5;
+  sunLight.shadow.camera.right = 7.5;
+  sunLight.shadow.camera.top = 7.5;
+  sunLight.shadow.camera.bottom = -4.5;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const rimLight = new THREE.DirectionalLight(0x7cc8ff, 0.65);
+  rimLight.position.set(-10, 6, -12);
+  scene.add(rimLight);
+
+  // ==================== SKY DOME & SUN ====================
+  const skyGeo = new THREE.SphereGeometry(140, 32, 24);
+  const skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false });
+  const skyDome = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(skyDome);
+
+  const sunDisk = new THREE.Mesh(
+    new THREE.SphereGeometry(7.5, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffe4a8, fog: false })
+  );
+  sunDisk.position.set(42, 16, -86);
+  scene.add(sunDisk);
+
+  // ==================== 3D ANIMATED OCEAN ====================
+  const oceanGeo = new THREE.PlaneGeometry(240, 120, 64, 32);
+  oceanGeo.rotateX(-Math.PI / 2);
+  const oceanMat = new THREE.MeshStandardMaterial({
+    color: 0x1d5f8a, roughness: 0.22, metalness: 0.35, flatShading: true
+  });
+  const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+  oceanMesh.position.set(0, -1.65, -52);
+  scene.add(oceanMesh);
+  const oceanBaseY = Float32Array.from(oceanGeo.attributes.position.array);
+
+  // Distant coastal headlands & lighthouse
+  const coastGroup = new THREE.Group();
+  const islandMat = new THREE.MeshStandardMaterial({ color: 0x3b3552, roughness: 0.92 });
+  const island1 = new THREE.Mesh(new THREE.ConeGeometry(22, 11, 7), islandMat);
+  island1.scale.set(1.9, 1, 0.8);
+  island1.position.set(-28, 2.2, -62);
+  coastGroup.add(island1);
+
+  const island2 = new THREE.Mesh(new THREE.ConeGeometry(18, 9, 7), islandMat);
+  island2.scale.set(1.6, 1, 0.9);
+  island2.position.set(22, 1.5, -58);
+  coastGroup.add(island2);
+
+  // Tiny white coastal lighthouse on headland
+  const lhTower = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.72, 4.2, 12),
+    new THREE.MeshStandardMaterial({ color: 0xf7f4ee, roughness: 0.6 })
+  );
+  lhTower.position.set(-14, 3.6, -54);
+  coastGroup.add(lhTower);
+  const lhBeacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffe999, fog: false })
+  );
+  lhBeacon.position.set(-14, 5.9, -54);
+  coastGroup.add(lhBeacon);
+  scene.add(coastGroup);
+
+  // Volumetric stylized 3D clouds
+  const cloudsGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffefe3, roughness: 0.95, metalness: 0.0 });
+  const clouds = [];
+  for (let i = 0; i < 8; i++) {
+    const cg = new THREE.Group();
+    const parts = [
+      [0, 0, 0, 2.8], [2.2, -0.3, 0.4, 2.1], [-2.1, -0.4, -0.3, 2.2], [0.8, 0.8, -0.2, 2.0]
+    ];
+    parts.forEach(([x, y, z, r]) => {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), cloudMat);
+      m.position.set(x, y, z);
+      m.scale.set(1.25, 0.72, 0.85);
+      cg.add(m);
+    });
+    cg.position.set(-55 + i * 18, 12 + (i % 3) * 3.8, -36 - (i % 4) * 10);
+    cloudsGroup.add(cg);
+    clouds.push(cg);
+  }
+  scene.add(cloudsGroup);
+
+  // Distant flapping 3D seagulls
+  const gullMat = new THREE.MeshStandardMaterial({ color: 0xfbf9f5, roughness: 0.6, side: THREE.DoubleSide });
+  const gulls = [];
+  for (let i = 0; i < 5; i++) {
+    const g = new THREE.Group();
+    const wGeo = new THREE.BoxGeometry(0.55, 0.04, 0.22);
+    wGeo.translate(0.28, 0, 0);
+    const wL = new THREE.Mesh(wGeo, gullMat);
+    const wR = new THREE.Mesh(wGeo, gullMat);
+    wR.scale.x = -1;
+    g.add(wL, wR);
+    g.position.set(-20 + i * 10, 6.2 + (i % 3) * 1.4, -14 - (i % 3) * 5);
+    scene.add(g);
+    gulls.push({ group: g, wL, wR, phase: i * 1.3 });
+  }
+
+  // ==================== 3D COASTAL VIADUCT ROAD, RAILING & LAMPS ====================
+  const roadTex = makeRoadTexture();
+  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.82, metalness: 0.06 });
+  const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(110, 0.4, 4.6), roadMat);
+  roadMesh.position.set(0, -0.2, 0);
+  roadMesh.receiveShadow = true;
+  scene.add(roadMesh);
+
+  // Concrete viaduct edge curb & fascia
+  const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc9c4bc, roughness: 0.88 });
+  const curbFront = new THREE.Mesh(new THREE.BoxGeometry(110, 0.55, 0.35), concreteMat);
+  curbFront.position.set(0, -0.18, 2.45);
+  curbFront.receiveShadow = true;
+  scene.add(curbFront);
+
+  const curbBack = new THREE.Mesh(new THREE.BoxGeometry(110, 0.62, 0.38), concreteMat);
+  curbBack.position.set(0, -0.12, -2.45);
+  curbBack.receiveShadow = true;
+  scene.add(curbBack);
+
+  // Seaside brushed-steel railing (top & mid rails)
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.72, roughness: 0.28 });
+  const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 110, 8), steelMat);
+  topRail.rotation.z = Math.PI / 2;
+  topRail.position.set(0, 1.05, -2.45);
+  scene.add(topRail);
+
+  const midRail = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 110, 8), steelMat);
+  midRail.rotation.z = Math.PI / 2;
+  midRail.position.set(0, 0.58, -2.45);
+  scene.add(midRail);
+
+  // Repeating scrolling roadside props (posts, architectural streetlamps, coastal palms)
+  const scrollProps = [];
+  const PROP_SPAN = 64;
+  const PROP_COUNT = 8;
+  const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3cc, emissive: 0xffd27a, emissiveIntensity: 1.4, roughness: 0.2 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7c5a44, roughness: 0.9 });
+  const frondMat = new THREE.MeshStandardMaterial({ color: 0x3b6e4c, roughness: 0.72, side: THREE.DoubleSide });
+
+  for (let i = 0; i < PROP_COUNT; i++) {
+    const unit = new THREE.Group();
+    // 4 railing balusters per segment
+    for (let b = 0; b < 4; b++) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 1.05, 8), steelMat);
+      post.position.set(b * 2.0, 0.52, -2.45);
+      post.castShadow = true;
+      unit.add(post);
+    }
+
+    // Architectural curved steel coastal streetlamp
+    const lampCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, -2.52),
+      new THREE.Vector3(0, 3.8, -2.52),
+      new THREE.Vector3(0, 4.45, -2.2),
+      new THREE.Vector3(0, 4.52, -1.45)
+    ]);
+    const lampPole = new THREE.Mesh(new THREE.TubeGeometry(lampCurve, 18, 0.055, 8, false), steelMat);
+    lampPole.castShadow = true;
+    unit.add(lampPole);
+
+    const lampHead = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.14, 12), steelMat);
+    lampHead.position.set(0, 4.46, -1.45);
+    unit.add(lampHead);
+
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), lampBulbMat);
+    bulb.position.set(0, 4.38, -1.45);
+    unit.add(bulb);
+
+    // Coastal palm tree on alternating segments
+    if (i % 2 === 1) {
+      const palm = new THREE.Group();
+      const tCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(4.0, -1.4, -3.9),
+        new THREE.Vector3(4.3, 1.2, -3.7),
+        new THREE.Vector3(4.1, 3.8, -3.5)
+      ]);
+      const trunk = new THREE.Mesh(new THREE.TubeGeometry(tCurve, 10, 0.16, 7, false), trunkMat);
+      palm.add(trunk);
+      for (let f = 0; f < 6; f++) {
+        const ang = (f / 6) * Math.PI * 2;
+        const fCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(Math.cos(ang) * 1.1, 0.35, Math.sin(ang) * 1.1),
+          new THREE.Vector3(Math.cos(ang) * 2.1, -0.45, Math.sin(ang) * 2.1)
+        ]);
+        const frond = new THREE.Mesh(new THREE.TubeGeometry(fCurve, 8, 0.12, 5, false), frondMat);
+        frond.scale.set(1, 0.3, 1);
+        frond.position.set(4.1, 3.8, -3.5);
+        palm.add(frond);
+      }
+      unit.add(palm);
+    }
+
+    unit.position.x = -PROP_SPAN / 2 + i * (PROP_SPAN / PROP_COUNT);
+    scene.add(unit);
+    scrollProps.push(unit);
+  }
+
+  // ==================== HELPER: 3D TUBE BETWEEN 2 POINTS ====================
+  function makeTube(a, b, r, mat) {
+    const vA = new THREE.Vector3(...a), vB = new THREE.Vector3(...b);
+    const dir = new THREE.Vector3().subVectors(vB, vA);
+    const len = dir.length();
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), mat);
+    mesh.position.copy(vA).add(vB).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  // ==================== SHARED MATERIALS (FOR CLAY MAQUETTE TOGGLE) ====================
+  const mats = {
+    frame: new THREE.MeshStandardMaterial({ color: 0xc93b2b, metalness: 0.52, roughness: 0.24 }),
+    fender: new THREE.MeshStandardMaterial({ color: 0xefe8d8, metalness: 0.25, roughness: 0.32 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xe6ebf0, metalness: 0.88, roughness: 0.16 }),
+    tire: new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.86, metalness: 0.05 }),
+    whitewall: new THREE.MeshStandardMaterial({ color: 0xede6d6, roughness: 0.72 }),
+    leather: new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.68, metalness: 0.05 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xd9a84e, metalness: 0.82, roughness: 0.22 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0xb87b48, roughness: 0.78 }),
+    pelBody: new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.62, metalness: 0.02 }),
+    pelWing: new THREE.MeshStandardMaterial({ color: 0xded9d2, roughness: 0.66 }),
+    pelTip: new THREE.MeshStandardMaterial({ color: 0x353945, roughness: 0.72 }),
+    beak: new THREE.MeshStandardMaterial({ color: 0xf29f38, roughness: 0.34, metalness: 0.05 }),
+    beakTip: new THREE.MeshStandardMaterial({ color: 0xd95136, roughness: 0.35 }),
+    pouch: new THREE.MeshStandardMaterial({ color: 0xf0855b, roughness: 0.48, metalness: 0.02, side: THREE.DoubleSide }),
+    leg: new THREE.MeshStandardMaterial({ color: 0xeb7e2a, roughness: 0.55 }),
+    scarf: new THREE.MeshStandardMaterial({ color: 0xc93242, roughness: 0.78, side: THREE.DoubleSide }),
+    lens: new THREE.MeshPhysicalMaterial({ color: 0x6cd8f0, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.76, clearcoat: 1.0 }),
+    fish: new THREE.MeshStandardMaterial({ color: 0x7dc8eb, metalness: 0.68, roughness: 0.22 }),
+    headlightGlow: new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffe49e, emissiveIntensity: 1.2 })
+  };
+
+  // Store original colors/params for instant Clay Maquette toggle
+  const origMatProps = new Map();
+  Object.entries(mats).forEach(([k, m]) => {
+    origMatProps.set(k, {
+      color: m.color.clone(),
+      metalness: m.metalness ?? 0,
+      roughness: m.roughness ?? 0.5,
+      emissive: m.emissive ? m.emissive.clone() : null
+    });
+  });
+
+  // ==================== MASTER RIG (BIKE + PELICAN PIVOT AT REAR AXLE) ====================
+  const bikeRoot = new THREE.Group();
+  // Pivot around rear wheel axle (-1.15, 0.72, 0) for realistic wheelie!
+  const wheeliePivot = new THREE.Group();
+  wheeliePivot.position.set(-1.15, 0.72, 0);
+  bikeRoot.add(wheeliePivot);
+
+  const actorSpace = new THREE.Group();
+  actorSpace.position.set(1.15, -0.72, 0);
+  wheeliePivot.add(actorSpace);
+  scene.add(bikeRoot);
+
+  // ==================== 3D BICYCLE ASSEMBLY ====================
+  const WHEEL_R = 0.72;
+  function createWheel() {
+    const wg = new THREE.Group();
+    // Rubber tire
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R - 0.06, 0.075, 16, 40), mats.tire);
+    tire.castShadow = true;
+    wg.add(tire);
+    // Subtle vintage whitewall ring
+    const ww = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R - 0.105, 0.025, 10, 36), mats.whitewall);
+    wg.add(ww);
+    // Polished chrome rim
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R - 0.135, 0.026, 12, 36), mats.chrome);
+    wg.add(rim);
+    // 20 crossed stainless spokes
+    const spokeGeo = new THREE.CylinderGeometry(0.007, 0.007, (WHEEL_R - 0.14) * 2, 5);
+    for (let i = 0; i < 10; i++) {
+      const sp = new THREE.Mesh(spokeGeo, mats.chrome);
+      sp.rotation.z = (i / 10) * Math.PI;
+      sp.position.z = (i % 2 === 0 ? 0.018 : -0.018);
+      wg.add(sp);
+    }
+    // Hub + disc rotor
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 14), mats.chrome);
+    hub.rotation.x = Math.PI / 2;
+    wg.add(hub);
+    const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.015, 18), mats.chrome);
+    rotor.rotation.x = Math.PI / 2;
+    rotor.position.z = -0.07;
+    wg.add(rotor);
+    return wg;
+  }
+
+  const rearWheel = createWheel();
+  rearWheel.position.set(-1.15, WHEEL_R, 0);
+  actorSpace.add(rearWheel);
+
+  const frontWheel = createWheel();
+  frontWheel.position.set(1.15, WHEEL_R, 0);
+  actorSpace.add(frontWheel);
+
+  // Curved Metallic Fenders
+  function createFender(cx, startAng, arcLen) {
+    const fGeo = new THREE.TorusGeometry(WHEEL_R + 0.055, 0.055, 10, 28, arcLen);
+    const f = new THREE.Mesh(fGeo, mats.fender);
+    f.scale.set(1, 1, 1.45);
+    f.position.set(cx, WHEEL_R, 0);
+    f.rotation.z = startAng;
+    f.castShadow = true;
+    return f;
+  }
+  actorSpace.add(createFender(-1.15, 0.18, Math.PI * 0.72));
+  actorSpace.add(createFender(1.15, 0.32, Math.PI * 0.62));
+
+  // Diamond Frame Tubes
+  const BB = [-0.16, 0.62, 0];
+  const SEAT_TOP = [-0.58, 1.62, 0];
+  const HEAD_BOT = [0.82, 1.42, 0];
+  const HEAD_TOP = [0.72, 1.82, 0];
+  const STEM_TOP = [0.68, 2.08, 0];
+
+  actorSpace.add(makeTube(BB, SEAT_TOP, 0.044, mats.frame));
+  actorSpace.add(makeTube(BB, HEAD_BOT, 0.048, mats.frame));
+  actorSpace.add(makeTube(SEAT_TOP, HEAD_TOP, 0.040, mats.frame));
+  actorSpace.add(makeTube(HEAD_BOT, HEAD_TOP, 0.054, mats.fender));
+
+  // Rear Stays & Front Fork
+  [-1, 1].forEach(s => {
+    actorSpace.add(makeTube([-0.16, 0.62, s * 0.07], [-1.15, WHEEL_R, s * 0.12], 0.026, mats.frame));
+    actorSpace.add(makeTube([-0.58, 1.56, s * 0.06], [-1.15, WHEEL_R, s * 0.12], 0.022, mats.frame));
+    actorSpace.add(makeTube([0.82, 1.42, s * 0.07], [1.15, WHEEL_R, s * 0.12], 0.032, mats.frame));
+  });
+
+  // Seatpost & Brooks Leather Saddle
+  actorSpace.add(makeTube(SEAT_TOP, [-0.62, 1.84, 0], 0.030, mats.chrome));
+  const saddle = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), mats.leather);
+  saddle.scale.set(1.32, 0.28, 0.72);
+  saddle.position.set(-0.66, 1.88, 0);
+  saddle.castShadow = true;
+  actorSpace.add(saddle);
+
+  // Swept-back Cruiser Handlebars (True 3D CatmullRomCurve3!)
+  actorSpace.add(makeTube(HEAD_TOP, STEM_TOP, 0.032, mats.chrome));
+  const barCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.42, 2.06, -0.46),
+    new THREE.Vector3(0.64, 2.10, -0.26),
+    new THREE.Vector3(0.68, 2.08, 0),
+    new THREE.Vector3(0.64, 2.10, 0.26),
+    new THREE.Vector3(0.42, 2.06, 0.46)
+  ]);
+  const handlebars = new THREE.Mesh(new THREE.TubeGeometry(barCurve, 28, 0.028, 10, false), mats.chrome);
+  handlebars.castShadow = true;
+  actorSpace.add(handlebars);
+
+  // Leather Grips
+  const GRIP_R = new THREE.Vector3(0.44, 2.06, 0.44);
+  const GRIP_L = new THREE.Vector3(0.44, 2.06, -0.44);
+  [-1, 1].forEach(s => {
+    actorSpace.add(makeTube([0.52, 2.08, s * 0.36], [0.40, 2.05, s * 0.48], 0.042, mats.leather));
+  });
+
+  // Brass Bell
+  const bellMesh = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), mats.brass);
+  bellMesh.position.set(0.60, 2.14, 0.28);
+  actorSpace.add(bellMesh);
+
+  // Retro Chrome Bullet Headlight + Volumetric Cone
+  const hlGroup = new THREE.Group();
+  hlGroup.position.set(0.92, 1.66, 0);
+  const hlBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.24, 16), mats.chrome);
+  hlBody.rotation.z = Math.PI / 2;
+  hlGroup.add(hlBody);
+  const hlLens = new THREE.Mesh(new THREE.SphereGeometry(0.084, 14, 12), mats.headlightGlow);
+  hlLens.position.x = 0.11;
+  hlGroup.add(hlLens);
+
+  const beamGeo = new THREE.ConeGeometry(1.15, 4.4, 20, 1, true);
+  beamGeo.translate(0, -2.2, 0);
+  beamGeo.rotateZ(Math.PI / 2);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xffe9b0, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false
+  });
+  const headlightBeam = new THREE.Mesh(beamGeo, beamMat);
+  headlightBeam.position.x = 0.14;
+  hlGroup.add(headlightBeam);
+  actorSpace.add(hlGroup);
+
+  // Rear Cargo Rack + Wooden Slatted Crate + 3 Wiggling 3D Fish!
+  [-1, 1].forEach(s => {
+    actorSpace.add(makeTube([-0.58, 1.54, s * 0.10], [-1.52, 1.54, s * 0.10], 0.018, mats.chrome));
+    actorSpace.add(makeTube([-1.45, 1.54, s * 0.10], [-1.15, WHEEL_R, s * 0.12], 0.016, mats.chrome));
+  });
+  const crateGroup = new THREE.Group();
+  crateGroup.position.set(-1.22, 1.74, 0);
+  const crateBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.44), mats.wood);
+  crateBase.position.y = -0.18;
+  crateGroup.add(crateBase);
+  // Slatted wooden sides
+  [-0.10, 0.03, 0.15].forEach(sy => {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.025), mats.wood);
+    f.position.set(0, sy, 0.21); f.castShadow = true; crateGroup.add(f);
+    const b = f.clone(); b.position.z = -0.21; crateGroup.add(b);
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.08, 0.44), mats.wood);
+    l.position.set(-0.31, sy, 0); l.castShadow = true; crateGroup.add(l);
+    const r = l.clone(); r.position.x = 0.31; crateGroup.add(r);
+  });
+  // Corner posts
+  [[-0.3, -0.2], [0.3, -0.2], [-0.3, 0.2], [0.3, 0.2]].forEach(([x, z]) => {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.04), mats.leather);
+    p.position.set(x, 0, z); crateGroup.add(p);
+  });
+  // 2 Gleaming Silver Fish peeking out of crate
+  function make3DFish() {
+    const fg = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), mats.fish);
+    body.scale.set(2.1, 0.72, 0.42);
+    fg.add(body);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 4), mats.fish);
+    tail.rotation.z = -Math.PI / 2;
+    tail.scale.set(1, 1, 0.3);
+    tail.position.x = -0.32;
+    fg.add(tail);
+    [-1, 1].forEach(s => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), mats.tire);
+      eye.position.set(0.18, 0.03, s * 0.045);
+      fg.add(eye);
+    });
+    return fg;
+  }
+  const crateFish1 = make3DFish();
+  crateFish1.position.set(-0.14, 0.24, 0.08);
+  crateFish1.rotation.set(0.1, 0.3, 0.82);
+  crateGroup.add(crateFish1);
+
+  const crateFish2 = make3DFish();
+  crateFish2.position.set(0.06, 0.20, -0.07);
+  crateFish2.rotation.set(-0.1, -0.2, 1.05);
+  crateFish2.scale.setScalar(0.86);
+  crateGroup.add(crateFish2);
+  actorSpace.add(crateGroup);
+
+  // Crankset, Chainring, Pedals & Chain
+  const crankGroup = new THREE.Group();
+  crankGroup.position.set(...BB);
+  const chainring = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.025, 24), mats.chrome);
+  chainring.rotation.x = Math.PI / 2;
+  chainring.position.z = 0.12;
+  crankGroup.add(chainring);
+
+  const CRANK_L = 0.34;
+  crankGroup.add(makeTube([0, 0, 0.14], [CRANK_L, 0, 0.16], 0.026, mats.chrome));
+  crankGroup.add(makeTube([0, 0, -0.14], [-CRANK_L, 0, -0.16], 0.026, mats.chrome));
+  actorSpace.add(crankGroup);
+
+  // Pedals (updated each frame so they stay horizontal!)
+  const pedalGeo = new THREE.BoxGeometry(0.22, 0.045, 0.15);
+  const pedalRMesh = new THREE.Mesh(pedalGeo, mats.tire);
+  const pedalLMesh = new THREE.Mesh(pedalGeo, mats.tire);
+  pedalRMesh.castShadow = true; pedalLMesh.castShadow = true;
+  actorSpace.add(pedalRMesh, pedalLMesh);
+
+  // Static chain runs
+  actorSpace.add(makeTube([-0.16, 0.83, 0.12], [-1.15, 0.83, 0.12], 0.012, mats.tire));
+  actorSpace.add(makeTube([-0.16, 0.41, 0.12], [-1.15, 0.62, 0.12], 0.012, mats.tire));
+
+  // ==================== SCULPTURAL 3D PELICAN CHARACTER ====================
+  const pelicanGroup = new THREE.Group();
+  actorSpace.add(pelicanGroup);
+
+  // 1. Plump Sculpted Torso + Tail Fan
+  const torsoGroup = new THREE.Group();
+  const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 18), mats.pelBody);
+  torsoMesh.scale.set(1.24, 0.92, 0.84);
+  torsoMesh.castShadow = true;
+  torsoMesh.receiveShadow = true;
+  torsoGroup.add(torsoMesh);
+
+  // Sculpted breast fullness
+  const chestMesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), mats.pelBody);
+  chestMesh.position.set(0.24, 0.08, 0);
+  chestMesh.scale.set(1.05, 0.95, 0.82);
+  torsoGroup.add(chestMesh);
+
+  // Tail Feathers Fan
+  const tailGroup = new THREE.Group();
+  tailGroup.position.set(-0.46, -0.05, 0);
+  [-0.22, 0, 0.22].forEach((ang, idx) => {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), idx === 1 ? mats.pelWing : mats.pelTip);
+    f.scale.set(2.1, 0.22, 0.48);
+    f.position.set(-0.22, 0.08, ang * 0.4);
+    f.rotation.set(0, -ang, 0.34);
+    f.castShadow = true;
+    tailGroup.add(f);
+  });
+  torsoGroup.add(tailGroup);
+  pelicanGroup.add(torsoGroup);
+
+  // 2. Smooth Continuous S-Curve Neck (seamless TubeGeometry!)
+  let neckMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)]), 16, 0.165, 14, false),
+    mats.pelBody
+  );
+  neckMesh.castShadow = true;
+  neckMesh.receiveShadow = true;
+  pelicanGroup.add(neckMesh);
+
+  // 3. Sculpted Head, Wind-Swept Crest, Expressive Eyes, Aviator Goggles & ICONIC BEAK + POUCH!
+  const headGroup = new THREE.Group();
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.27, 22, 16), mats.pelBody);
+  skull.scale.set(1.12, 0.96, 0.92);
+  skull.castShadow = true;
+  headGroup.add(skull);
+
+  // Wind-swept head crest feathers
+  const crestGroup = new THREE.Group();
+  crestGroup.position.set(-0.18, 0.18, 0);
+  [0, 1, 2].forEach(c => {
+    const cf = new THREE.Mesh(new THREE.ConeGeometry(0.065 - c * 0.012, 0.34 - c * 0.04, 8), mats.pelBody);
+    cf.rotation.z = Math.PI * 0.62 + c * 0.16;
+    cf.position.set(-0.08 - c * 0.03, 0.05 - c * 0.06, 0);
+    crestGroup.add(cf);
+  });
+  headGroup.add(crestGroup);
+
+  // Aviator Goggles + Expressive Eyes
+  const goggleStrap = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.032, 8, 24), mats.leather);
+  goggleStrap.rotation.x = Math.PI / 2;
+  goggleStrap.position.set(-0.02, 0.05, 0);
+  goggleStrap.scale.set(1.12, 0.92, 1);
+  headGroup.add(goggleStrap);
+
+  const eyeEyelids = [];
+  [-1, 1].forEach(s => {
+    const eg = new THREE.Group();
+    eg.position.set(0.14, 0.06, s * 0.21);
+    eg.rotation.y = s * 0.28;
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.024, 10, 20), mats.brass);
+    eg.add(rim);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 16), mats.lens);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.z = s * 0.015;
+    eg.add(lens);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), mats.tire);
+    pupil.position.set(0.015, 0, -s * 0.01);
+    eg.add(pupil);
+
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), mats.headlightGlow);
+    glint.position.set(0.032, 0.022, s * 0.028);
+    eg.add(glint);
+
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.pelBody);
+    lid.position.set(0, 0.01, -s * 0.01);
+    lid.scale.y = 0.01;
+    eg.add(lid);
+    eyeEyelids.push(lid);
+
+    headGroup.add(eg);
+  });
+
+  // Upper Mandible (sculpted arched golden bill + coral hooked tip)
+  const upperBillGroup = new THREE.Group();
+  upperBillGroup.position.set(0.18, 0.04, 0);
+  const billShape = new THREE.Mesh(new THREE.ConeGeometry(0.165, 1.12, 16), mats.beak);
+  billShape.rotation.z = -Math.PI / 2 - 0.06;
+  billShape.scale.set(0.68, 1.0, 1.02);
+  billShape.position.set(0.50, 0.02, 0);
+  billShape.castShadow = true;
+  upperBillGroup.add(billShape);
+
+  // Hooked nail tip
+  const hookTip = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.16, 8), mats.beakTip);
+  hookTip.position.set(1.03, -0.05, 0);
+  hookTip.rotation.z = -Math.PI * 0.86;
+  upperBillGroup.add(hookTip);
+  headGroup.add(upperBillGroup);
+
+  // Hinged Lower Mandible + Seamless Sculpted Elastic Gular Pouch!
+  const lowerJawGroup = new THREE.Group();
+  lowerJawGroup.position.set(0.15, -0.02, 0);
+
+  const lowerRim = new THREE.Mesh(new THREE.ConeGeometry(0.135, 1.04, 14), mats.beak);
+  lowerRim.rotation.z = -Math.PI / 2 - 0.03;
+  lowerRim.scale.set(0.36, 1.0, 1.02);
+  lowerRim.position.set(0.48, -0.01, 0);
+  lowerJawGroup.add(lowerRim);
+
+  // Sculpted half-hemisphere tapered gular pouch flush against underside of lower bill
+  const pouchGeo = new THREE.SphereGeometry(0.42, 22, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55);
+  const pouchMesh = new THREE.Mesh(pouchGeo, mats.pouch);
+  pouchMesh.scale.set(1.22, 0.72, 0.38);
+  pouchMesh.position.set(0.38, -0.01, 0);
+  pouchMesh.rotation.z = -0.08;
+  pouchMesh.castShadow = true;
+  lowerJawGroup.add(pouchMesh);
+  headGroup.add(lowerJawGroup);
+
+  pelicanGroup.add(headGroup);
+
+  // 4. Articulated 3D Feathered Wings (Right & Left)
+  function createWing(zSign) {
+    const wg = new THREE.Group();
+    const upper = new THREE.Mesh(new THREE.SphereGeometry(0.30, 16, 12), mats.pelWing);
+    upper.scale.set(1.55, 0.42, 0.65);
+    upper.position.set(0.28, -0.02, zSign * 0.06);
+    upper.castShadow = true;
+    wg.add(upper);
+
+    // 4 fanned primary flight feathers
+    for (let f = 0; f < 4; f++) {
+      const feather = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mats.pelTip);
+      feather.scale.set(2.1, 0.16, 0.38);
+      feather.position.set(0.12 + f * 0.13, -0.10 - f * 0.02, zSign * (0.10 + f * 0.02));
+      feather.rotation.z = -0.26 - f * 0.06;
+      feather.castShadow = true;
+      wg.add(feather);
+    }
+    pelicanGroup.add(wg);
+    return wg;
+  }
+  const wingR = createWing(1);
+  const wingL = createWing(-1);
+
+  // 5. True 3D 2-Bone IK Legs & Sculpted Webbed Feet
+  function createLegRig() {
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 1, 10), mats.pelBody);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 1, 10), mats.leg);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), mats.leg);
+    thigh.castShadow = true; shin.castShadow = true;
+
+    // 3-toed webbed foot
+    const foot = new THREE.Group();
+    [-0.36, 0, 0.36].forEach(ang => {
+      const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.28, 6), mats.leg);
+      toe.rotation.z = Math.PI / 2;
+      toe.rotation.y = ang;
+      toe.position.set(0.12, 0, Math.sin(ang) * 0.09);
+      foot.add(toe);
+    });
+    const web = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.018, 3), mats.leg);
+    web.scale.set(1.25, 1, 1.1);
+    web.position.set(0.11, -0.005, 0);
+    foot.add(web);
+
+    pelicanGroup.add(thigh, shin, knee, foot);
+    return { thigh, shin, knee, foot };
+  }
+  const legR = createLegRig();
+  const legL = createLegRig();
+
+  function positionSegment(mesh, a, b) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  }
+
+  function solveIK2Bone(hip, foot, L1, L2) {
+    const dx = foot.x - hip.x, dy = foot.y - hip.y;
+    const d = Math.min(L1 + L2 - 0.02, Math.max(Math.abs(L1 - L2) + 0.02, Math.hypot(dx, dy)));
+    const cosA = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
+    const ang = Math.atan2(dy, dx) + Math.acos(Math.max(-1, Math.min(1, cosA)));
+    return new THREE.Vector3(
+      hip.x + L1 * Math.cos(ang),
+      hip.y + L1 * Math.sin(ang),
+      (hip.z + foot.z) * 0.54
+    );
+  }
+
+  // 6. Vertex-Animated Flowing 3D Silk Scarf!
+  const scarfGeo = new THREE.PlaneGeometry(1.55, 0.22, 18, 2);
+  scarfGeo.translate(-0.775, 0, 0);
+  const scarfMesh = new THREE.Mesh(scarfGeo, mats.scarf);
+  scarfMesh.castShadow = true;
+  pelicanGroup.add(scarfMesh);
+
+  const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.065, 10, 18), mats.scarf);
+  scarfCollar.rotation.x = Math.PI / 2;
+  pelicanGroup.add(scarfCollar);
+
+  // Flying Fish actor (for Toss Fish stunt)
+  const flyingFish = make3DFish();
+  flyingFish.scale.setScalar(1.35);
+  flyingFish.visible = false;
+  scene.add(flyingFish);
+
+  // ==================== LIGHTING THEMES ====================
+  const THEME_CFG = {
+    golden: {
+      label: 'Coastal Viaduct · Golden Hour',
+      sky: [[0, '#1c2444'], [0.34, '#6d3d64'], [0.64, '#e6785e'], [0.85, '#ffd08a'], [1, '#ffe6b5']],
+      fog: 0xe6976e, fogDensity: 0.010,
+      sunCol: 0xffb36b, sunInt: 2.15, sunPos: [14, 11, 9],
+      hemiSky: 0xffdbb0, hemiGnd: 0x2d496b, hemiInt: 0.78,
+      rimCol: 0x7ac7ff, rimInt: 0.65,
+      ocean: 0x1d5b85, cloud: 0xffe8d6, sunDisk: 0xffe3a3,
+      beamOp: 0.11, clay: false
+    },
+    noon: {
+      label: 'Coastal Viaduct · Bright Noon',
+      sky: [[0, '#186bc9'], [0.42, '#54a9f0'], [0.76, '#a9defc'], [1, '#e6f6ff']],
+      fog: 0xb7e0f7, fogDensity: 0.007,
+      sunCol: 0xfff8e8, sunInt: 2.25, sunPos: [10, 20, 12],
+      hemiSky: 0xd9f0ff, hemiGnd: 0x3b7699, hemiInt: 0.92,
+      rimCol: 0xffffff, rimInt: 0.45,
+      ocean: 0x1680bd, cloud: 0xffffff, sunDisk: 0xffffff,
+      beamOp: 0.0, clay: false
+    },
+    twilight: {
+      label: 'Coastal Viaduct · Blue Hour',
+      sky: [[0, '#070b1a'], [0.40, '#132042'], [0.72, '#2d3f6e'], [0.92, '#695378'], [1, '#9c687c']],
+      fog: 0x1c284a, fogDensity: 0.013,
+      sunCol: 0x8cb4ff, sunInt: 1.05, sunPos: [-8, 12, 10],
+      hemiSky: 0x4b6ba8, hemiGnd: 0x0e1424, hemiInt: 0.62,
+      rimCol: 0xffa875, rimInt: 0.85,
+      ocean: 0x0d2140, cloud: 0x45537a, sunDisk: 0xd9e8ff,
+      beamOp: 0.26, clay: false
+    },
+    clay: {
+      label: 'Architectural Maquette · Clay Study',
+      sky: [[0, '#d8d5cf'], [0.55, '#e6e3dd'], [1, '#efede8']],
+      fog: 0xe6e3dd, fogDensity: 0.009,
+      sunCol: 0xfffaf0, sunInt: 1.85, sunPos: [14, 16, 11],
+      hemiSky: 0xffffff, hemiGnd: 0xaba79f, hemiInt: 0.95,
+      rimCol: 0xdbe6f2, rimInt: 0.50,
+      ocean: 0xd4d0c8, cloud: 0xf0ede6, sunDisk: 0xffffff,
+      beamOp: 0.0, clay: true
+    }
+  };
+
+  function applyTheme(key) {
+    state.theme = key;
+    const cfg = THEME_CFG[key];
+    document.getElementById('sub-scene').textContent = cfg.label;
+    skyMat.map = makeSkyTexture(cfg.sky);
+    skyMat.needsUpdate = true;
+    scene.fog.color.setHex(cfg.fog);
+    scene.fog.density = cfg.fogDensity;
+
+    sunLight.color.setHex(cfg.sunCol);
+    sunLight.intensity = cfg.sunInt;
+    sunLight.position.set(...cfg.sunPos);
+
+    hemiLight.color.setHex(cfg.hemiSky);
+    hemiLight.groundColor.setHex(cfg.hemiGnd);
+    hemiLight.intensity = cfg.hemiInt;
+
+    rimLight.color.setHex(cfg.rimCol);
+    rimLight.intensity = cfg.rimInt;
+
+    oceanMat.color.setHex(cfg.ocean);
+    cloudMat.color.setHex(cfg.cloud);
+    sunDisk.material.color.setHex(cfg.sunDisk);
+    sunDisk.visible = !cfg.clay;
+    beamMat.opacity = cfg.beamOp;
+
+    // Toggle Architectural Clay Maquette override
+    Object.entries(mats).forEach(([k, m]) => {
+      if (cfg.clay) {
+        m.color.setHex(k === 'tire' || k === 'pelTip' ? 0xbbb6ad : 0xeae6de);
+        if ('metalness' in m) m.metalness = 0.02;
+        if ('roughness' in m) m.roughness = 0.88;
+        if (m.emissive) m.emissive.setHex(0x000000);
+      } else {
+        const o = origMatProps.get(k);
+        m.color.copy(o.color);
+        if ('metalness' in m) m.metalness = o.metalness;
+        if ('roughness' in m) m.roughness = o.roughness;
+        if (m.emissive && o.emissive) m.emissive.copy(o.emissive);
+      }
+    });
+    roadMat.map = cfg.clay ? null : roadTex;
+    roadMat.color.setHex(cfg.clay ? 0xd9d5cd : 0xffffff);
+    roadMat.needsUpdate = true;
+  }
+  applyTheme('golden');
+
+  // ==================== CAMERA PRESETS & ORBIT CONTROLS ====================
+  const CAM_PRESETS = {
+    hero:  { yaw: -0.44, pitch: 0.20, dist: 8.35 },
+    side:  { yaw: 0.0,   pitch: 0.05, dist: 7.1 },
+    low:   { yaw: -0.68, pitch: 0.02, dist: 6.4 },
+    front: { yaw: 1.05,  pitch: 0.16, dist: 6.8 },
+    chase: { yaw: -1.24, pitch: 0.24, dist: 7.2 }
+  };
+
+  function setCamera(key) {
+    const p = CAM_PRESETS[key]; if (!p) return;
+    state.autoOrbit = false;
+    document.getElementById('btn-orbit').classList.remove('active');
+    state.targetYaw = p.yaw; state.targetPitch = p.pitch; state.targetDist = p.dist;
+    document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+  }
+
+  let dragging = false, lastX = 0, lastY = 0;
+  container.addEventListener('pointerdown', (e) => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    container.classList.add('dragging');
+    container.setPointerCapture(e.pointerId);
+    if (state.autoOrbit) {
+      state.autoOrbit = false;
+      document.getElementById('btn-orbit').classList.remove('active');
+    }
+  });
+  container.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    state.targetYaw -= (e.clientX - lastX) * 0.0075;
+    state.targetPitch = Math.max(-0.08, Math.min(0.95, state.targetPitch + (e.clientY - lastY) * 0.006));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  const endDrag = () => { dragging = false; container.classList.remove('dragging'); };
+  container.addEventListener('pointerup', endDrag);
+  container.addEventListener('pointercancel', endDrag);
+  container.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.targetDist = Math.max(4.0, Math.min(13.5, state.targetDist + e.deltaY * 0.005));
+  }, { passive: false });
+
+  // ==================== STATUS BANNER & STUNTS ====================
+  let bannerTimer = null;
+  function showBanner(msg) {
+    const el = document.getElementById('status-banner');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    const btn = document.getElementById('btn-play');
+    btn.innerHTML = state.playing ? '暂停 <span class="kbd">Space</span>' : '继续 <span class="kbd">Space</span>';
+    btn.classList.toggle('active', state.playing);
+  }
+  function triggerFish() {
+    if (!state.playing) togglePlay();
+    state.fish = { active: true, t: 0, caught: false, gulpT: 0 };
+    flyingFish.visible = true;
+    sfxSweep(240, 620, 0.35);
+    showBanner('鱼已抛出 — 张嘴接食');
+  }
+  function triggerWheelie() {
+    if (!state.playing) togglePlay();
+    state.wheelieT = 1.6;
+    state.pouchVel -= 2.2;
+    sfxSweep(180, 440, 0.48);
+    showBanner('振翅翘头');
+  }
+  function triggerSprint() {
+    if (!state.playing) togglePlay();
+    state.sprintT = 2.4;
+    sfxSweep(210, 820, 0.55);
+    showBanner('俯身冲刺');
+  }
+  function triggerBell() {
+    state.honkT = 0.72;
+    state.pouchVel += 2.6;
+    sfxBell();
+    showBanner('响铃鸣叫');
+  }
+
+  // ==================== WIRE CONTROLS ====================
+  const panel = document.getElementById('studio-panel');
+  document.getElementById('ui-toggle').addEventListener('click', () => {
+    const collapsed = panel.classList.toggle('collapsed');
+    document.getElementById('ui-toggle-label').textContent = collapsed ? '控制' : '收起';
+  });
+  document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => setCamera(b.dataset.cam)));
+  document.getElementById('btn-orbit').addEventListener('click', () => {
+    state.autoOrbit = !state.autoOrbit;
+    document.getElementById('btn-orbit').classList.toggle('active', state.autoOrbit);
+  });
+  document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+    applyTheme(b.dataset.theme);
+    document.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('active', x === b));
+  }));
+
+  document.getElementById('btn-fish').addEventListener('click', triggerFish);
+  document.getElementById('btn-wheelie').addEventListener('click', triggerWheelie);
+  document.getElementById('btn-sprint').addEventListener('click', triggerSprint);
+  document.getElementById('btn-bell').addEventListener('click', triggerBell);
+  document.getElementById('btn-play').addEventListener('click', togglePlay);
+
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    const btn = document.getElementById('btn-sound');
+    btn.textContent = state.soundOn ? '音效 · 开' : '音效 · 关';
+    btn.classList.toggle('active', state.soundOn);
+    if (state.soundOn) sfxBell();
+  });
+
+  document.getElementById('rng-speed').addEventListener('input', (e) => {
+    state.speed = parseFloat(e.target.value);
+    document.getElementById('val-speed').textContent = `${state.speed.toFixed(2)}×`;
+  });
+  document.getElementById('rng-wind').addEventListener('input', (e) => {
+    state.wind = parseFloat(e.target.value);
+    document.getElementById('val-wind').textContent = state.wind.toFixed(1);
+  });
+  document.getElementById('rng-bump').addEventListener('input', (e) => {
+    state.bump = parseFloat(e.target.value);
+    document.getElementById('val-bump').textContent = state.bump.toFixed(2);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'f' || e.key === 'F') triggerFish();
+    else if (e.key === 'w' || e.key === 'W') triggerWheelie();
+    else if (e.key === 'b' || e.key === 'B') triggerSprint();
+    else if (e.key === 'h' || e.key === 'H') triggerBell();
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ==================== MAIN ANIMATION LOOP ====================
+  const clock = new THREE.Clock();
+  const speedEl = document.getElementById('speed-display');
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, clock.getDelta());
+
+    // Camera smooth orbit
+    if (state.autoOrbit) state.targetYaw += dt * 0.42;
+    const kCam = Math.min(1, dt * 7.5);
+    state.camYaw += (state.targetYaw - state.camYaw) * kCam;
+    state.camPitch += (state.targetPitch - state.camPitch) * kCam;
+    state.camDist += (state.targetDist - state.camDist) * kCam;
+
+    camera.position.set(
+      state.camTarget.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist,
+      state.camTarget.y + Math.sin(state.camPitch) * state.camDist,
+      state.camTarget.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist
+    );
+    camera.lookAt(state.camTarget);
+
+    if (state.playing) {
+      state.time += dt;
+      if (state.wheelieT > 0) state.wheelieT = Math.max(0, state.wheelieT - dt);
+      if (state.sprintT > 0) state.sprintT = Math.max(0, state.sprintT - dt);
+      if (state.honkT > 0) state.honkT = Math.max(0, state.honkT - dt);
+
+      const sprintMult = state.sprintT > 0 ? 1.82 : 1.0;
+      const effSpeed = state.speed * sprintMult;
+      state.pedalPhase += dt * 4.6 * effSpeed;
+      state.roadOffset += dt * 6.8 * effSpeed;
+
+      speedEl.textContent = (effSpeed * 26.4).toFixed(1);
+
+      // Scroll road texture & roadside props
+      roadTex.offset.x = state.roadOffset * 0.145;
+      scrollProps.forEach(u => {
+        u.position.x -= dt * 6.8 * effSpeed;
+        if (u.position.x < -PROP_SPAN / 2) u.position.x += PROP_SPAN;
+      });
+
+      // Animate clouds & distant seagulls
+      clouds.forEach((c, idx) => {
+        c.position.x -= dt * (0.45 + state.wind * 0.55 + idx * 0.03);
+        if (c.position.x < -68) c.position.x = 68;
+      });
+      gulls.forEach(g => {
+        g.group.position.x -= dt * (1.2 + state.wind * 0.4);
+        if (g.group.position.x < -34) g.group.position.x = 34;
+        const fl = Math.sin(state.time * 6.5 + g.phase) * 0.52;
+        g.wL.rotation.z = fl;
+        g.wR.rotation.z = -fl;
+      });
+
+      // Ocean wave undulation
+      const posAttr = oceanGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const bx = oceanBaseY[i * 3];
+        const bz = oceanBaseY[i * 3 + 2];
+        const wy = Math.sin(bx * 0.12 + state.time * 1.9) * 0.24 + Math.cos(bz * 0.18 + state.time * 1.4) * 0.16;
+        posAttr.setY(i, wy);
+      }
+      posAttr.needsUpdate = true;
+
+      // Wheel & Crank Rotation (clockwise when riding +X -> negative Z rotation!)
+      rearWheel.rotation.z = -state.pedalPhase * 1.45;
+      frontWheel.rotation.z = -state.pedalPhase * 1.45;
+      crankGroup.rotation.z = -state.pedalPhase;
+
+      // Pedal world positions in actorSpace
+      const pRx = BB[0] + CRANK_L * Math.cos(state.pedalPhase);
+      const pRy = BB[1] - CRANK_L * Math.sin(state.pedalPhase);
+      const pLx = BB[0] + CRANK_L * Math.cos(state.pedalPhase + Math.PI);
+      const pLy = BB[1] - CRANK_L * Math.sin(state.pedalPhase + Math.PI);
+
+      pedalRMesh.position.set(pRx, pRy, 0.25);
+      pedalLMesh.position.set(pLx, pLy, -0.25);
+
+      // Wheelie / Bunny Hop & Road Suspension Bounce
+      const bumpY = Math.sin(state.roadOffset * 2.1) * 0.042 * state.bump * Math.min(1.5, effSpeed);
+      if (state.wheelieT > 0) {
+        const p = 1 - state.wheelieT / 1.6;
+        wheeliePivot.rotation.z = Math.sin(p * Math.PI) * 0.44;
+        bikeRoot.position.y = Math.pow(Math.sin(p * Math.PI), 1.4) * 0.85 + bumpY;
+      } else {
+        wheeliePivot.rotation.z *= 0.86;
+        bikeRoot.position.y = bumpY;
+      }
+
+      // Crate fish wiggle
+      crateFish1.rotation.z = 0.82 + Math.sin(state.time * 7.2) * 0.14;
+      crateFish2.rotation.z = 1.05 + Math.cos(state.time * 6.3) * 0.12;
+
+      // Pelican Kinematics: Torso Bob + Aero Tuck
+      const sprintFrac = Math.min(1, state.sprintT / 0.45);
+      const aero = Math.max(0, state.speed - 1.1) * 0.16 + sprintFrac * 0.24;
+      const pedBob = Math.sin(state.pedalPhase * 2) * 0.045;
+
+      const bodyPos = new THREE.Vector3(-0.52 + aero * 0.5, 2.24 + pedBob - aero * 0.28, 0);
+      torsoGroup.position.copy(bodyPos);
+      torsoGroup.rotation.z = -0.22 - aero * 0.45;
+      tailGroup.rotation.z = Math.sin(state.pedalPhase * 2) * 0.08;
+
+      // 2-Bone IK Legs locked onto rotating 3D pedals!
+      const hipR = new THREE.Vector3(-0.52, 2.10 + pedBob * 0.4, 0.20);
+      const hipL = new THREE.Vector3(-0.52, 2.10 + pedBob * 0.4, -0.20);
+      const footR = new THREE.Vector3(pRx, pRy + 0.05, 0.25);
+      const footL = new THREE.Vector3(pLx, pLy + 0.05, -0.25);
+
+      const kneeR = solveIK2Bone(hipR, footR, 0.90, 0.94);
+      const kneeL = solveIK2Bone(hipL, footL, 0.90, 0.94);
+
+      positionSegment(legR.thigh, hipR, kneeR);
+      positionSegment(legR.shin, kneeR, footR);
+      legR.knee.position.copy(kneeR);
+      legR.foot.position.copy(footR);
+
+      positionSegment(legL.thigh, hipL, kneeL);
+      positionSegment(legL.shin, kneeL, footL);
+      legL.knee.position.copy(kneeL);
+      legL.foot.position.copy(footL);
+
+      // S-Curve Articulated Neck & Head
+      const neckCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(bodyPos.x + 0.34, bodyPos.y + 0.18, 0),
+        new THREE.Vector3(bodyPos.x + 0.28 + aero * 0.3, bodyPos.y + 0.52 - aero * 0.15, 0),
+        new THREE.Vector3(bodyPos.x + 0.36 + aero * 0.65, bodyPos.y + 0.86 - aero * 0.25, 0),
+        new THREE.Vector3(bodyPos.x + 0.56 + aero * 0.9, bodyPos.y + 1.10 - aero * 0.32, 0)
+      ]);
+      const newNeckGeo = new THREE.TubeGeometry(neckCurve, 18, 0.162, 14, false);
+      neckMesh.geometry.dispose();
+      neckMesh.geometry = newNeckGeo;
+
+      const headPos = neckCurve.getPoint(1).add(new THREE.Vector3(0.06, 0.08, 0));
+      headGroup.position.copy(headPos);
+      headGroup.rotation.z = -0.06 - aero * 0.18 + (state.honkT > 0 ? Math.sin((state.honkT / 0.72) * Math.PI) * 0.28 : 0);
+      crestGroup.rotation.z = Math.sin(state.time * 10 * Math.max(0.4, state.wind)) * 0.09 * state.wind;
+
+      // Eye blinking
+      state.blinkT -= dt;
+      if (state.blinkT <= 0) { state.blinkP = 1; state.blinkT = 2.4 + Math.random() * 2.8; }
+      if (state.blinkP > 0) state.blinkP = Math.max(0, state.blinkP - dt * 6.5);
+      const lidScale = Math.max(0.01, Math.sin(state.blinkP * Math.PI));
+      eyeEyelids.forEach(l => { l.scale.y = lidScale; });
+
+      // Beak Jaw & Elastic Pouch Spring Physics!
+      const targetPouch = Math.sin(state.pedalPhase * 2 - 0.5) * 0.06 + bumpY * 1.4;
+      const pForce = (targetPouch - state.pouchOffset) * 72 - state.pouchVel * 7.2;
+      state.pouchVel += pForce * dt;
+      state.pouchOffset += state.pouchVel * dt;
+
+      let jawAng = 0.03;
+      if (state.honkT > 0) jawAng = 0.38 * Math.sin((state.honkT / 0.72) * Math.PI);
+      if (state.fish.active && !state.fish.caught && state.fish.t > 0.3) {
+        jawAng = Math.max(jawAng, 0.62 * Math.min(1, (state.fish.t - 0.3) / 0.35));
+      }
+      lowerJawGroup.rotation.z = -jawAng;
+      const gulpBulge = state.fish.gulpT > 0 ? Math.sin(state.fish.gulpT * Math.PI) * 0.42 : 0;
+      pouchMesh.scale.set(1.22 + gulpBulge * 0.15, 0.72 + state.pouchOffset * 1.5 + jawAng * 0.48 + gulpBulge * 0.9, 0.38 + gulpBulge * 0.35);
+
+      // Wings: Grip Handlebars OR Spread Wide & Flap during Wheelie!
+      const wheelieFrac = state.wheelieT > 0 ? Math.sin((state.wheelieT / 1.6) * Math.PI) : 0;
+      const flap = wheelieFrac > 0.02 ? Math.sin(state.time * 22) * 0.72 * wheelieFrac : 0;
+
+      const shR = new THREE.Vector3(bodyPos.x + 0.14, bodyPos.y + 0.14, 0.34);
+      const shL = new THREE.Vector3(bodyPos.x + 0.14, bodyPos.y + 0.14, -0.34);
+      wingR.position.copy(shR);
+      wingL.position.copy(shL);
+
+      if (wheelieFrac > 0.05) {
+        wingR.rotation.set(0.35 + flap, -0.65 * wheelieFrac, 0.3 + flap * 0.5);
+        wingL.rotation.set(-(0.35 + flap), 0.65 * wheelieFrac, 0.3 + flap * 0.5);
+        wingR.scale.setScalar(1.0 + wheelieFrac * 0.32);
+        wingL.scale.setScalar(1.0 + wheelieFrac * 0.32);
+      } else {
+        wingR.lookAt(actorSpace.localToWorld(GRIP_R.clone()));
+        wingR.rotation.set(0.08, -0.22, -0.42 + Math.sin(state.time * 7 * state.wind) * 0.03 * state.wind);
+        wingL.rotation.set(-0.08, 0.22, -0.42 - Math.sin(state.time * 7 * state.wind) * 0.03 * state.wind);
+        wingR.scale.setScalar(1.0);
+        wingL.scale.setScalar(1.0);
+      }
+
+      // Dynamic 3D Silk Scarf Wave Simulation
+      const scBase = neckCurve.getPoint(0.32);
+      scarfCollar.position.copy(scBase);
+      scarfMesh.position.set(scBase.x - 0.12, scBase.y + 0.02, 0.14);
+      const sPos = scarfGeo.attributes.position;
+      const wRate = 6.5 + (effSpeed + state.wind) * 3.8;
+      for (let i = 0; i < sPos.count; i++) {
+        const x = sPos.getX(i); // 0 to -1.55
+        const t = Math.abs(x) / 1.55;
+        const wz = Math.sin(state.time * wRate - t * 5.2) * (0.04 + t * 0.28 * Math.max(0.25, state.wind));
+        const wy = Math.cos(state.time * (wRate * 0.72) - t * 4.4) * (0.02 + t * 0.14 * Math.max(0.25, state.wind));
+        sPos.setZ(i, wz);
+        const row = i < 19 ? 0.11 : (i < 38 ? 0 : -0.11);
+        sPos.setY(i, row + wy - t * 0.16);
+      }
+      sPos.needsUpdate = true;
+      scarfGeo.computeVertexNormals();
+
+      // Flying Fish Catch Arc
+      if (state.fish.active) {
+        if (!state.fish.caught) {
+          state.fish.t += dt * 1.15;
+          const mouthW = actorSpace.localToWorld(headPos.clone().add(new THREE.Vector3(0.75, -0.05, 0)));
+          const start = new THREE.Vector3(5.2, 0.4, 1.3);
+          const ft = Math.min(1, state.fish.t);
+          flyingFish.position.lerpVectors(start, mouthW, ft);
+          flyingFish.position.y += Math.sin(ft * Math.PI) * 2.6;
+          flyingFish.rotation.z = ft * 6.2;
+          if (state.fish.t >= 1) {
+            state.fish.caught = true;
+            state.fish.gulpT = 1.0;
+            flyingFish.visible = false;
+            state.pouchVel += 3.2;
+            state.sprintT = Math.max(state.sprintT, 1.4);
+            sfxSweep(320, 760, 0.24);
+            showBanner('精准接鱼 · 加速巡航');
+          }
+        } else {
+          state.fish.gulpT = Math.max(0, state.fish.gulpT - dt * 1.05);
+          if (state.fish.gulpT <= 0) state.fish.active = false;
+        }
+      }
+    } else {
+      speedEl.textContent = '0.0';
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+<!--zc-home:start--><style>.zc-home-btn{position:fixed;top:16px;left:16px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font:500 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;color:#111;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(0,0,0,.08);border-radius:999px;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.2);transition:background .2s ease,transform .2s ease,box-shadow .2s ease}.zc-home-btn:hover{background:#fff;transform:translateY(-1px);box-shadow:0 4px 18px rgba(0,0,0,.26)}</style><a class="zc-home-btn" href="../">← 返回首页</a><script>(function(){try{if(window.self!==window.top||/[?&]embed=1(?:&|$)/.test(location.search)){var b=document.querySelector(".zc-home-btn");if(b&&b.parentNode)b.parentNode.removeChild(b);}}catch(e){}})();</script><!--zc-home:end-->
+</body>
+</html>

@@ -93,6 +93,7 @@ const pelicanVersions = [
   ["opus-5.5", "Claude Opus 5.5", "SVG + SMIL 动画"],
   ["minimax-m4-3d", "MiniMax M4", "Three.js 3D · 摩托版"],
   ["gemini-4-carbon", "Gemini 4 Carbon", "Three.js 3D · 鹈鹕破风记"],
+  ["gemini-4-neon-3d", "Gemini 4 Neon", "Three.js 3D · 霓虹海岸"],
 ].map(([slug, name, sub]) => ({ slug, name, sub }));
 
 // Categories in hub order. `cover` = thumbnail (if versions exist); else emoji.
@@ -252,6 +253,7 @@ const categories = [
       ["qwen-3.8-flash-next", "Qwen 3.8 Flash Next", "Canvas 2D"],
       ["gemini4argon", "Gemini 4 Argon", "Canvas 2D"],
       ["sn-deepseek-v4.1-flash", "DeepSeek V4.1 Flash (SN)", "Canvas 2D"],
+      ["gemini-4-carbon", "Gemini 4 Carbon", "Canvas 2D · 雄狮跃火圈"],
     ].map(([slug, name, sub]) => ({ slug, name, sub })),
   },
   {
